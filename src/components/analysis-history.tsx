@@ -41,13 +41,13 @@ export function AnalysisHistory({ history, onSelect }: AnalysisHistoryProps) {
                 key={item.id}
                 className="flex items-start gap-4 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
               >
-                <div className="relative w-20 h-20 rounded-md overflow-hidden shrink-0">
+                <div className="relative w-24 h-24 rounded-md overflow-hidden shrink-0">
                   <Image
                     src={item.image}
                     alt="Analyzed crop"
                     fill
                     className="object-cover"
-                    sizes="80px"
+                    sizes="96px"
                   />
                 </div>
                 <div className="flex-grow">
