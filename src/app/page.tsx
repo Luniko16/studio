@@ -742,8 +742,8 @@ export default function Home() {
         </div>
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} CropSafe. AI analysis is for informational
-        purposes only.
+        <p>© {new Date().getFullYear()} CropSafe. AI analysis is for informational purposes only. Terms & Conditions apply.</p>
+        <p className="mt-1">Main Creator: Ntsika Mtshixa | Co-creator: Karabo Radebe</p>
       </footer>
     </div>
   );
