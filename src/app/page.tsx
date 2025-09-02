@@ -128,13 +128,13 @@ export default function Home() {
 
   const renderInitialState = () => (
      <div
-        className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-12 space-y-4"
+        className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-6 md:p-12 space-y-4"
       >
         <Button onClick={() => setIsCameraOpen(true)} size="lg">
           <Video className="mr-2" />
           Use Camera
         </Button>
-        <div className="relative flex items-center text-sm text-muted-foreground">
+        <div className="relative flex items-center text-sm text-muted-foreground w-full max-w-xs">
           <span className="flex-grow border-t"></span>
           <span className="mx-2">OR</span>
           <span className="flex-grow border-t"></span>
@@ -239,7 +239,7 @@ export default function Home() {
       <header className="p-4 border-b border-border shadow-sm bg-card/80 backdrop-blur-sm sticky top-0 z-20">
         <div className="container mx-auto flex items-center gap-3">
           <Icons.Logo className="w-8 h-8 text-primary" />
-          <h1 className="text-2xl font-bold font-headline text-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold font-headline text-foreground">
             CropSafe
           </h1>
         </div>
@@ -262,7 +262,7 @@ export default function Home() {
           ) : (
             <div className="grid md:grid-cols-2 gap-8 md:gap-16 items-center animate-in fade-in-50 duration-500">
               <div className="space-y-4 text-center md:text-left">
-                <h2 className="text-4xl md:text-5xl font-bold text-foreground font-headline tracking-tighter">
+                <h2 className="text-3xl md:text-5xl font-bold text-foreground font-headline tracking-tighter">
                   AI-Powered Crop Health Analysis
                 </h2>
                 <p className="text-muted-foreground md:text-lg max-w-lg mx-auto md:mx-0">
@@ -298,5 +298,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
