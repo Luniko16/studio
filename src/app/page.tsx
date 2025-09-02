@@ -19,6 +19,7 @@ import { LocationInsights } from '@/components/location-insights';
 import { getLocationInsights, GetLocationInsightsOutput } from '@/ai/flows/get-location-insights';
 import { analyzeCropVideo, AnalyzeCropVideoOutput } from '@/ai/flows/analyze-crop-video';
 import { VideoAnalysisResult } from '@/components/video-analysis-result';
+import { Input } from '@/components/ui/input';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
@@ -41,6 +42,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState('scan');
   const [locationInsights, setLocationInsights] = useState<GetLocationInsightsOutput | null>(null);
   const [isLoadingInsights, setIsLoadingInsights] = useState(true);
+  const [cropName, setCropName] = useState('');
 
   // Video state
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -201,6 +203,7 @@ export default function Home() {
     try {
       const analysisResult = await analyzeCropImageForDisease({
         photoDataUri: imagePreview,
+        cropName: cropName || undefined,
       });
       setResult(analysisResult);
       saveAnalysisToHistory(analysisResult, imagePreview);
@@ -242,6 +245,7 @@ export default function Home() {
     setImagePreview(null);
     setResult(null);
     setIsCameraOpen(false);
+    setCropName('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -384,6 +388,18 @@ export default function Home() {
         >
           <X className="w-4 h-4" />
         </Button>
+      </div>
+       <div className="space-y-2">
+          <label htmlFor="cropName" className="text-sm font-medium text-muted-foreground">
+            Crop Name (Optional)
+          </label>
+          <Input
+            id="cropName"
+            type="text"
+            placeholder="e.g., Tomato, Corn"
+            value={cropName}
+            onChange={(e) => setCropName(e.target.value)}
+          />
       </div>
       <Button
         onClick={handleAnalyze}

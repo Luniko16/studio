@@ -16,6 +16,7 @@ const AnalyzeCropImageForDiseaseInputSchema = z.object({
     .describe(
       "A photo of a crop, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+    cropName: z.string().optional().describe('The name of the crop being analyzed (e.g., "Tomato", "Corn").'),
 });
 export type AnalyzeCropImageForDiseaseInput = z.infer<typeof AnalyzeCropImageForDiseaseInputSchema>;
 
@@ -49,6 +50,8 @@ const prompt = ai.definePrompt({
   input: {schema: AnalyzeCropImageForDiseaseInputSchema},
   output: {schema: AnalyzeCropImageForDiseaseOutputSchema},
   prompt: `You are an expert in identifying crop diseases from images. Analyze the image and provide the following information:
+
+The user has specified that this is a photo of a {{#if cropName}}'{{cropName}}'{{else}}crop{{/if}}. If a crop name is provided, use that to improve the accuracy of your diagnosis.
 
 1.  Whether a disease is detected in the crop image (diseaseDetected: boolean).
 2.  The name of the detected disease, if any (diseaseName: string).
