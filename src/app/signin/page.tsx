@@ -49,7 +49,7 @@ export default function SignInPage() {
         <div className="flex flex-col space-y-2 text-center">
           <Icons.Logo className="mx-auto h-8 w-8 text-primary" />
           <h1 className="text-2xl font-semibold tracking-tight">
-            Welcome to CropSafe
+            Welcome to CropDtec
           </h1>
           <p className="text-sm text-muted-foreground">
             Enter your credentials to manage your account

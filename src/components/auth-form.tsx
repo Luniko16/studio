@@ -23,7 +23,7 @@ export function AuthForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [countryCode, setCountryCode] = useState('+234');
+  const [countryCode, setCountryCode] = useState('+27');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
@@ -51,7 +51,7 @@ export function AuthForm() {
 
     setIsLoading(true);
     try {
-        const result = await sendVerificationEmail({ email });
+        const result = await sendVerificationEmail({ email, firstName });
 
         sessionStorage.setItem('user-verification-data', JSON.stringify({
             email,
@@ -64,7 +64,7 @@ export function AuthForm() {
         
         toast({
             title: 'Verification Code Sent',
-            description: `For demonstration purposes, your code is ${result.code}. In a real app, this would be emailed.`,
+            description: `A code has been sent to your email. Check your console for the simulated email.`,
         });
 
         router.push(`/verify-email?email=${encodeURIComponent(email)}`);

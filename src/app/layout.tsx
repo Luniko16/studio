@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'CropSafe',
+  title: 'CropDtec',
   description: 'AI-powered crop disease detection for small-scale farmers.',
   manifest: '/manifest.json',
   themeColor: '#84cc16',

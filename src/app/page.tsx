@@ -667,7 +667,7 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <Icons.Logo className="w-8 h-8 text-primary" />
             <h1 className="text-xl sm:text-2xl font-bold font-headline text-foreground">
-              CropSafe
+              CropDtec
             </h1>
           </div>
           <Button onClick={handleSignOut} variant="ghost" size="sm">
@@ -742,7 +742,7 @@ export default function Home() {
         </div>
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
-        <p>© {new Date().getFullYear()} CropSafe. AI analysis is for informational purposes only. Terms & Conditions apply.</p>
+        <p>© {new Date().getFullYear()} CropDtec. AI analysis is for informational purposes only. Terms & Conditions apply.</p>
         <p className="mt-1">Main Creator: Ntsika Mtshixa | Co-creator: Karabo Radebe</p>
       </footer>
     </div>
