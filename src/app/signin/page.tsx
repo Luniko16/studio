@@ -4,23 +4,34 @@ import { AuthForm } from '@/components/auth-form';
 import { Icons } from '@/components/icons';
 import { useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { app } from '@/lib/firebase';
 import { Loader2 } from 'lucide-react';
 
 export default function SignInPage() {
   const router = useRouter();
   const auth = getAuth(app);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
         router.push('/');
+      } else {
+        setLoading(false);
       }
     });
 
     return () => unsubscribe();
   }, [auth, router]);
+
+  if (loading) {
+     return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
@@ -31,7 +42,7 @@ export default function SignInPage() {
             Welcome to CropSafe
           </h1>
           <p className="text-sm text-muted-foreground">
-            Enter your credentials to sign in or create an account
+            Enter your credentials to manage your account
           </p>
         </div>
         <AuthForm />

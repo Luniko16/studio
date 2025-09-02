@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  updateProfile,
 } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,9 @@ import { app } from '@/lib/firebase';
 export function AuthForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const { toast } = useToast();
@@ -28,7 +32,19 @@ export function AuthForm() {
 
     try {
       if (isSignUp) {
+        if (!firstName || !lastName || !phoneNumber) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Fields',
+                description: 'Please fill out all fields to sign up.',
+            });
+            setIsLoading(false);
+            return;
+        }
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(userCredential.user, {
+            displayName: `${firstName} ${lastName}`,
+        });
         await sendEmailVerification(userCredential.user);
         toast({
           title: 'Account Created',
@@ -58,6 +74,48 @@ export function AuthForm() {
     <div className="grid gap-6">
       <form onSubmit={handleSubmit}>
         <div className="grid gap-4">
+            {isSignUp && (
+                 <>
+                    <div className="grid grid-cols-2 gap-4">
+                         <div className="grid gap-2">
+                            <Label htmlFor="firstName">First Name</Label>
+                            <Input
+                            id="firstName"
+                            placeholder="John"
+                            type="text"
+                            disabled={isLoading}
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            required
+                            />
+                        </div>
+                         <div className="grid gap-2">
+                            <Label htmlFor="lastName">Last Name</Label>
+                            <Input
+                            id="lastName"
+                            placeholder="Doe"
+                            type="text"
+                            disabled={isLoading}
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            required
+                            />
+                        </div>
+                    </div>
+                     <div className="grid gap-2">
+                        <Label htmlFor="phoneNumber">Phone Number</Label>
+                        <Input
+                        id="phoneNumber"
+                        placeholder="+1 234 567 890"
+                        type="tel"
+                        disabled={isLoading}
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        required
+                        />
+                    </div>
+                 </>
+            )}
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -86,7 +144,7 @@ export function AuthForm() {
               minLength={6}
             />
           </div>
-          <Button disabled={isLoading}>
+          <Button disabled={isLoading} className="w-full">
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isSignUp ? 'Sign Up' : 'Sign In'}
           </Button>
@@ -98,7 +156,7 @@ export function AuthForm() {
         </div>
         <div className="relative flex justify-center text-xs uppercase">
           <span className="bg-background px-2 text-muted-foreground">
-            Or
+            {isSignUp ? 'Already have an account?' : 'Or'}
           </span>
         </div>
       </div>
@@ -109,8 +167,8 @@ export function AuthForm() {
         onClick={() => setIsSignUp(!isSignUp)}
       >
         {isSignUp
-          ? 'Already have an account? Sign In'
-          : "Don't have an account? Sign Up"}
+          ? 'Sign In with Email'
+          : "Create an Account"}
       </Button>
     </div>
   );
