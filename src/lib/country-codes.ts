@@ -162,7 +162,7 @@ export const countryCodes = [
     { name: 'Serbia', dial_code: '+381', code: 'RS' },
     { name: 'Seychelles', dial_code: '+248', code: 'SC' },
     { name: 'Sierra Leone', dial_code: '+232', code: 'SL' },
-    { name: 'Singapore', dial_code: '+65', 'SG' },
+    { name: 'Singapore', dial_code: '+65', code: 'SG' },
     { name: 'Slovakia', dial_code: '+421', code: 'SK' },
     { name: 'Slovenia', dial_code: '+386', code: 'SI' },
     { name: 'Solomon Islands', dial_code: '+677', code: 'SB' },
