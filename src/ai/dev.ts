@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/analyze-crop-image-for-disease.ts';
 import '@/ai/flows/get-location-insights.ts';
+import '@/ai/flows/analyze-crop-video.ts';

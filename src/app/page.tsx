@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,6 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AnalysisHistory } from '@/components/analysis-history';
 import { LocationInsights } from '@/components/location-insights';
 import { getLocationInsights, GetLocationInsightsOutput } from '@/ai/flows/get-location-insights';
+import { analyzeCropVideo, AnalyzeCropVideoOutput } from '@/ai/flows/analyze-crop-video';
+import { VideoAnalysisResult } from '@/components/video-analysis-result';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
@@ -33,14 +35,23 @@ export default function Home() {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [history, setHistory] = useState<SavedAnalysis[]>([]);
   const [activeTab, setActiveTab] = useState('scan');
   const [locationInsights, setLocationInsights] = useState<GetLocationInsightsOutput | null>(null);
   const [isLoadingInsights, setIsLoadingInsights] = useState(true);
 
+  // Video state
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [videoResult, setVideoResult] = useState<AnalyzeCropVideoOutput | null>(null);
+  const [isAnalyzingVideo, setIsAnalyzingVideo] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -88,17 +99,23 @@ export default function Home() {
   }, [toast]);
 
   useEffect(() => {
-    if (isCameraOpen) {
+    if (isCameraOpen || isRecording) {
       const getCameraPermission = async () => {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: true,
+            audio: isRecording // Request audio only when recording
           });
           setHasCameraPermission(true);
 
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
           }
+          
+          if(isRecording) {
+            handleStartRecording(stream);
+          }
+
         } catch (error) {
           console.error('Error accessing camera:', error);
           setHasCameraPermission(false);
@@ -106,9 +123,10 @@ export default function Home() {
             variant: 'destructive',
             title: 'Camera Access Denied',
             description:
-              'Please enable camera permissions in your browser settings to use this app.',
+              'Please enable camera permissions in your browser settings to use this feature.',
           });
           setIsCameraOpen(false);
+          setIsRecording(false);
         }
       };
 
@@ -119,9 +137,12 @@ export default function Home() {
           const stream = videoRef.current.srcObject as MediaStream;
           stream.getTracks().forEach((track) => track.stop());
         }
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+        }
       };
     }
-  }, [isCameraOpen, toast]);
+  }, [isCameraOpen, isRecording, toast]);
 
   const saveAnalysisToHistory = (analysisResult: AnalyzeCropImageForDiseaseOutput, image: string) => {
     try {
@@ -157,6 +178,19 @@ export default function Home() {
       setResult(null); // Reset previous results
     }
   };
+  
+   const handleVideoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setVideoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setVideoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+      setVideoResult(null);
+    }
+  };
 
   const handleAnalyze = async () => {
     if (!imagePreview) return;
@@ -182,6 +216,26 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+  
+  const handleAnalyzeVideo = async () => {
+    if (!videoPreview) return;
+    setIsAnalyzingVideo(true);
+    setVideoResult(null);
+
+    try {
+      const result = await analyzeCropVideo({ videoDataUri: videoPreview });
+      setVideoResult(result);
+    } catch (error) {
+      console.error('Video analysis failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Video Analysis Failed',
+        description: 'The AI model could not process the video. Please try again.',
+      });
+    } finally {
+      setIsAnalyzingVideo(false);
+    }
+  };
 
   const handleReset = () => {
     setImageFile(null);
@@ -192,6 +246,17 @@ export default function Home() {
       fileInputRef.current.value = '';
     }
   };
+  
+  const handleVideoReset = () => {
+    setVideoFile(null);
+    setVideoPreview(null);
+    setVideoResult(null);
+    setIsRecording(false);
+    if (videoInputRef.current) {
+      videoInputRef.current.value = '';
+    }
+  };
+
 
   const handleCapture = () => {
     if (videoRef.current) {
@@ -209,6 +274,35 @@ export default function Home() {
     }
   };
   
+    const handleStartRecording = (stream: MediaStream) => {
+    if (stream) {
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        chunks.push(event.data);
+      };
+      mediaRecorderRef.current.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const videoUrl = URL.createObjectURL(blob);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setVideoPreview(reader.result as string);
+        }
+        reader.readAsDataURL(blob);
+        setVideoResult(null);
+        setIsRecording(false);
+      };
+      mediaRecorderRef.current.start();
+    }
+  };
+
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  
   const viewHistoryItem = (item: SavedAnalysis) => {
     setResult(item);
     setImagePreview(item.image);
@@ -220,7 +314,7 @@ export default function Home() {
         className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-6 md:p-12 space-y-4"
       >
         <Button onClick={() => setIsCameraOpen(true)} size="lg">
-          <Video className="mr-2" />
+          <Camera className="mr-2" />
           Use Camera
         </Button>
         <div className="relative flex items-center text-sm text-muted-foreground w-full max-w-xs">
@@ -321,6 +415,95 @@ export default function Home() {
     }
     return renderInitialState();
   }
+  
+  const renderVideoInitialState = () => (
+    <div className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-6 md:p-12 space-y-4">
+      <Button onClick={() => setIsRecording(true)} size="lg">
+        <VideoIcon className="mr-2" />
+        Record Video
+      </Button>
+      <div className="relative flex items-center text-sm text-muted-foreground w-full max-w-xs">
+        <span className="flex-grow border-t"></span>
+        <span className="mx-2">OR</span>
+        <span className="flex-grow border-t"></span>
+      </div>
+      <Button onClick={() => videoInputRef.current?.click()} variant="outline">
+        <Upload className="mr-2" />
+        Upload Video
+      </Button>
+      <p className="text-sm text-muted-foreground pt-2">MP4, WEBM, or AVI</p>
+      <input
+        type="file"
+        ref={videoInputRef}
+        onChange={handleVideoChange}
+        className="hidden"
+        accept="video/mp4, video/webm, video/avi"
+      />
+    </div>
+  );
+
+  const renderRecordingView = () => (
+    <div className="space-y-4">
+      <div className="relative aspect-video rounded-lg overflow-hidden border bg-black">
+        <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+        <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground px-2 py-1 rounded-md text-xs flex items-center">
+            <span className="w-2 h-2 rounded-full bg-white mr-2 animate-pulse"></span>
+            REC
+        </div>
+      </div>
+      <Button onClick={handleStopRecording} disabled={!isRecording} className="w-full" variant="destructive">
+        <VideoIcon className="mr-2" />
+        Stop Recording
+      </Button>
+    </div>
+  );
+  
+    const renderVideoPreviewState = () => (
+    <div className="space-y-4">
+      <div className="relative group aspect-video rounded-lg overflow-hidden border">
+        <video src={videoPreview!} controls className="w-full h-full object-contain" />
+        <Button
+          variant="destructive"
+          size="icon"
+          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+          onClick={handleVideoReset}
+          aria-label="Remove video"
+        >
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+      <Button
+        onClick={handleAnalyzeVideo}
+        disabled={isAnalyzingVideo}
+        className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+        size="lg"
+      >
+        {isAnalyzingVideo ? (
+          <>
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            Analyzing Video...
+          </>
+        ) : (
+          <>
+            <Film className="mr-2 h-5 w-5" />
+            Analyze Video
+          </>
+        )}
+      </Button>
+    </div>
+  );
+
+
+  const renderVideoContent = () => {
+    if (isRecording) {
+      return renderRecordingView();
+    }
+    if (videoPreview) {
+      return renderVideoPreviewState();
+    }
+    return renderVideoInitialState();
+  };
+
 
 
   return (
@@ -336,14 +519,18 @@ export default function Home() {
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-6xl">
-          {result || isLoading || activeTab === 'history' || activeTab === 'insights' ? (
+          {result || isLoading || activeTab !== 'scan' || videoResult || isAnalyzingVideo ? (
             <div className="flex flex-col items-center w-full">
               <div className="w-full max-w-2xl">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-3">
+                  <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="scan">
                       <BarChart className="mr-2"/>
-                      New Scan
+                      Image
+                    </TabsTrigger>
+                    <TabsTrigger value="video">
+                      <Video className="mr-2"/>
+                      Video
                     </TabsTrigger>
                     <TabsTrigger value="history">
                       <History className="mr-2"/>
@@ -361,6 +548,13 @@ export default function Home() {
                       </CardContent>
                     </Card>
                   </TabsContent>
+                   <TabsContent value="video">
+                    <Card className="w-full overflow-hidden shadow-lg mt-4">
+                      <CardContent className="p-4 md:p-6">
+                        {renderVideoContent()}
+                      </CardContent>
+                    </Card>
+                  </TabsContent>
                   <TabsContent value="history">
                      <AnalysisHistory history={history} onSelect={viewHistoryItem}/>
                   </TabsContent>
@@ -371,6 +565,9 @@ export default function Home() {
               </div>
               {isLoading && activeTab === 'scan' && <AnalysisSkeleton />}
               {result && activeTab === 'scan' && <AnalysisResult result={result} onReset={handleReset} />}
+              {isAnalyzingVideo && activeTab === 'video' && <AnalysisSkeleton />}
+              {videoResult && activeTab === 'video' && <VideoAnalysisResult result={videoResult} onReset={handleVideoReset} />}
+
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-8 md:gap-16 items-center animate-in fade-in-50 duration-500">
@@ -379,7 +576,7 @@ export default function Home() {
                   AI-Powered Crop Health Analysis
                 </h2>
                 <p className="text-muted-foreground md:text-lg max-w-lg mx-auto md:mx-0">
-                  Instantly detect diseases, assess crop health, and get actionable insights to protect your harvest.
+                  Instantly detect diseases, assess crop health, and get actionable insights to protect your harvest. Use images or video to get a complete picture.
                 </p>
                 <div className="relative rounded-lg overflow-hidden mt-8 hidden md:block">
                   <Image
@@ -395,8 +592,25 @@ export default function Home() {
               </div>
               <div className="w-full">
                 <Card className="w-full overflow-hidden shadow-lg">
-                  <CardContent className="p-4 md:p-6">
-                    {renderScanContent()}
+                   <CardContent className="p-0">
+                     <Tabs defaultValue="scan" className="w-full">
+                      <TabsList className="grid w-full grid-cols-2 rounded-t-lg rounded-b-none">
+                        <TabsTrigger value="scan">
+                          <BarChart className="mr-2"/>
+                          Image Analysis
+                        </TabsTrigger>
+                        <TabsTrigger value="video">
+                          <Video className="mr-2"/>
+                          Video Analysis
+                        </TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="scan" className="p-4 md:p-6">
+                        {renderScanContent()}
+                      </TabsContent>
+                      <TabsContent value="video" className="p-4 md:p-6">
+                        {renderVideoContent()}
+                      </TabsContent>
+                    </Tabs>
                   </CardContent>
                 </Card>
               </div>
