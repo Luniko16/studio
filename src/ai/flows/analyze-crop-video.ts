@@ -33,7 +33,7 @@ const AnalyzeCropVideoOutputSchema = z.object({
   
   treatmentRecommendations: z
     .array(z.string())
-    .describe('A list of suggested treatment measures for any detected diseases.'),
+    .describe('A list of recommended pesticides, fungicides, or organic treatments for any detected diseases.'),
   preventionRecommendations: z
     .array(z.string())
     .describe('A list of suggested prevention measures for the future.'),
@@ -61,7 +61,7 @@ Based on the video, provide the following:
     *   The name of the disease/issue.
     *   An estimate of its prevalence (e.g., isolated, patchy, widespread).
     *   The symptoms you observed.
-3.  **Treatment Recommendations**: Actionable steps to treat the identified issues.
+3.  **Treatment Recommendations**: Recommended pesticides, fungicides, or organic treatments to treat the identified issues.
 4.  **Prevention Recommendations**: Proactive measures to prevent future problems.
 
 If the field appears healthy, state that and provide general best practices for maintaining a healthy crop.

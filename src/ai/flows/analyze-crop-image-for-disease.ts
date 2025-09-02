@@ -31,7 +31,7 @@ const AnalyzeCropImageForDiseaseOutputSchema = z.object({
   assessment: z
     .string()
     .describe('An overall assessment of the crop health based on the image.'),
-  treatment: z.array(z.string()).describe('A list of suggested treatment measures for the detected disease.'),
+  treatment: z.array(z.string()).describe('A list of recommended pesticides, fungicides, or organic treatments for the detected disease.'),
   prevention: z.array(z.string()).describe('A list of suggested prevention measures for the future.'),
   disclaimer: z.string().optional().describe('A disclaimer to show when confidence is low'),
 });
@@ -56,7 +56,7 @@ const prompt = ai.definePrompt({
 5.  The potential impact on crop yield if the disease is left untreated. (yieldImpact: string).
 6.  The confidence level (0-1) of the disease detection (confidence: number).
 7.  An overall assessment of the crop health based on the image (assessment: string).
-8.  A list of suggested treatment measures for the detected disease (treatment: string[]).
+8.  A list of recommended pesticides, fungicides, or organic treatments for the detected disease (treatment: string[]).
 9.  A list of suggested prevention measures for the future (prevention: string[]).
 10. A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
 
