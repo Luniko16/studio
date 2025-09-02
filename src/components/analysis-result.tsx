@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText, Eye } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText, Eye, TrendingDown } from 'lucide-react';
 
 interface AnalysisResultProps {
   result: AnalyzeCropImageForDiseaseOutput;
@@ -63,6 +63,16 @@ export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
                 <li key={index}>{step}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {result.yieldImpact && (
+           <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <TrendingDown className="mr-2 h-4 w-4" />
+              Impact on Yield if Untreated
+            </h3>
+            <p className="text-foreground/90 leading-relaxed">{result.yieldImpact}</p>
           </div>
         )}
 
