@@ -511,15 +511,11 @@ export default function Home() {
   );
 
   const renderScanContent = () => {
-    if (comparisonState.isComparing && !imagePreview) {
-      return renderComparisonUpload();
-    }
-    if (isCameraOpen) {
-      return renderCameraView();
-    }
-    if (imagePreview) {
-      return renderPreviewState();
-    }
+    if (isLoading) return <AnalysisSkeleton />;
+    if (result) return <AnalysisResult result={result} onReset={handleReset} onCompare={handleStartComparison}/>;
+    if (comparisonState.isComparing && !imagePreview) return renderComparisonUpload();
+    if (isCameraOpen) return renderCameraView();
+    if (imagePreview) return renderPreviewState();
     return renderInitialState();
   }
   
@@ -602,12 +598,10 @@ export default function Home() {
 
 
   const renderVideoContent = () => {
-    if (isRecording) {
-      return renderRecordingView();
-    }
-    if (videoPreview) {
-      return renderVideoPreviewState();
-    }
+    if (isAnalyzingVideo) return <AnalysisSkeleton />;
+    if (videoResult) return <VideoAnalysisResult result={videoResult} onReset={handleVideoReset} />;
+    if (isRecording) return renderRecordingView();
+    if (videoPreview) return renderVideoPreviewState();
     return renderVideoInitialState();
   };
 
@@ -625,111 +619,59 @@ export default function Home() {
       </header>
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
-        <div className="w-full max-w-6xl">
-          {result || isLoading || activeTab !== 'scan' || videoResult || isAnalyzingVideo ? (
-            <div className="flex flex-col items-center w-full">
-              <div className="w-full max-w-2xl">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-5">
-                    <TabsTrigger value="scan">
-                      <BarChart className="mr-2"/>
-                      Image
-                    </TabsTrigger>
-                    <TabsTrigger value="video">
-                      <Video className="mr-2"/>
-                      Video
-                    </TabsTrigger>
-                    <TabsTrigger value="history">
-                      <History className="mr-2"/>
-                      History
-                    </TabsTrigger>
-                    <TabsTrigger value="insights">
-                      <MapPin className="mr-2"/>
-                      Insights
-                    </TabsTrigger>
-                     <TabsTrigger value="community">
-                      <Users className="mr-2"/>
-                      Community
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="scan">
-                    <Card className="w-full overflow-hidden shadow-lg mt-4">
-                      <CardContent className="p-4 md:p-6">
-                        {renderScanContent()}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                   <TabsContent value="video">
-                    <Card className="w-full overflow-hidden shadow-lg mt-4">
-                      <CardContent className="p-4 md:p-6">
-                        {renderVideoContent()}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                  <TabsContent value="history">
-                     <AnalysisHistory history={history} onSelect={viewHistoryItem} onCompare={handleStartComparison}/>
-                  </TabsContent>
-                   <TabsContent value="insights">
-                     <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
-                  </TabsContent>
-                  <TabsContent value="community">
-                     <CommunityHub />
-                  </TabsContent>
-                </Tabs>
-              </div>
-              {isLoading && activeTab === 'scan' && <AnalysisSkeleton />}
-              {result && activeTab === 'scan' && <AnalysisResult result={result} onReset={handleReset} onCompare={handleStartComparison}/>}
-              {isAnalyzingVideo && activeTab === 'video' && <AnalysisSkeleton />}
-              {videoResult && activeTab === 'video' && <VideoAnalysisResult result={videoResult} onReset={handleVideoReset} />}
+        <div className="w-full max-w-2xl">
+           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-5">
+                <TabsTrigger value="scan">
+                  <BarChart className="mr-2"/>
+                  Image
+                </TabsTrigger>
+                <TabsTrigger value="video">
+                  <Video className="mr-2"/>
+                  Video
+                </TabsTrigger>
+                <TabsTrigger value="history">
+                  <History className="mr-2"/>
+                  History
+                </TabsTrigger>
+                <TabsTrigger value="insights">
+                  <MapPin className="mr-2"/>
+                  Insights
+                </TabsTrigger>
+                  <TabsTrigger value="community">
+                  <Users className="mr-2"/>
+                  Community
+                </TabsTrigger>
+              </TabsList>
 
-            </div>
-          ) : (
-            <div className="grid md:grid-cols-2 gap-8 md:gap-16 items-center animate-in fade-in-50 duration-500">
-              <div className="space-y-4 text-center md:text-left">
-                <h2 className="text-3xl md:text-5xl font-bold text-foreground font-headline tracking-tighter">
-                  AI-Powered Crop Health Analysis
-                </h2>
-                <p className="text-muted-foreground md:text-lg max-w-lg mx-auto md:mx-0">
-                  Instantly detect diseases, assess crop health, and get actionable insights to protect your harvest. Use images or video to get a complete picture.
-                </p>
-                <div className="relative rounded-lg overflow-hidden mt-8 hidden md:block">
-                  <Image
-                    src="https://picsum.photos/600/400"
-                    alt="Healthy crops"
-                    width={600}
-                    height={400}
-                    className="object-cover w-full"
-                    data-ai-hint="healthy crops field"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
-                </div>
-              </div>
-              <div className="w-full">
-                <Card className="w-full overflow-hidden shadow-lg">
-                   <CardContent className="p-0">
-                     <Tabs defaultValue="scan" className="w-full">
-                      <TabsList className="grid w-full grid-cols-2 rounded-t-lg rounded-b-none">
-                        <TabsTrigger value="scan">
-                          <BarChart className="mr-2"/>
-                          Image Analysis
-                        </TabsTrigger>
-                        <TabsTrigger value="video">
-                          <Video className="mr-2"/>
-                          Video Analysis
-                        </TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="scan" className="p-4 md:p-6">
-                        {renderScanContent()}
-                      </TabsContent>
-                      <TabsContent value="video" className="p-4 md:p-6">
-                        {renderVideoContent()}
-                      </TabsContent>
-                    </Tabs>
+              <TabsContent value="scan">
+                <Card className="w-full overflow-hidden shadow-lg mt-4">
+                  <CardContent className="p-4 md:p-6">
+                    {renderScanContent()}
                   </CardContent>
                 </Card>
-              </div>
-            </div>
-          )}
+              </TabsContent>
+
+              <TabsContent value="video">
+                <Card className="w-full overflow-hidden shadow-lg mt-4">
+                  <CardContent className="p-4 md:p-6">
+                    {renderVideoContent()}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="history">
+                  <AnalysisHistory history={history} onSelect={viewHistoryItem} onCompare={handleStartComparison}/>
+              </TabsContent>
+
+              <TabsContent value="insights">
+                  <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
+              </TabsContent>
+              
+              <TabsContent value="community">
+                  <CommunityHub />
+              </TabsContent>
+          </Tabs>
         </div>
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
