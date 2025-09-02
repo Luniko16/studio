@@ -1,0 +1,21 @@
+{
+  "name": "CropSafe",
+  "short_name": "CropSafe",
+  "description": "AI-powered crop disease detection for small-scale farmers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7fee7",
+  "theme_color": "#84cc16",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

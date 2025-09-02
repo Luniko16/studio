@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster"
 export const metadata: Metadata = {
   title: 'CropSafe',
   description: 'AI-powered crop disease detection for small-scale farmers.',
+  manifest: '/manifest.json',
+  themeColor: '#84cc16',
 };
 
 export default function RootLayout({
