@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users, Stethoscope } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import { VideoAnalysisResult } from '@/components/video-analysis-result';
 import { Input } from '@/components/ui/input';
 import { compareCropImages, CompareCropImagesOutput } from '@/ai/flows/compare-crop-images';
 import { CommunityHub } from '@/components/community-hub';
+import { ExpertConnect } from '@/components/expert-connect';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
@@ -621,7 +622,7 @@ export default function Home() {
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-2xl">
            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5">
+              <TabsList className="grid w-full grid-cols-6">
                 <TabsTrigger value="scan">
                   <BarChart className="mr-2"/>
                   Image
@@ -638,9 +639,13 @@ export default function Home() {
                   <MapPin className="mr-2"/>
                   Insights
                 </TabsTrigger>
-                  <TabsTrigger value="community">
+                <TabsTrigger value="community">
                   <Users className="mr-2"/>
                   Community
+                </TabsTrigger>
+                <TabsTrigger value="expert">
+                  <Stethoscope className="mr-2"/>
+                  Expert
                 </TabsTrigger>
               </TabsList>
 
@@ -670,6 +675,10 @@ export default function Home() {
               
               <TabsContent value="community">
                   <CommunityHub />
+              </TabsContent>
+
+              <TabsContent value="expert">
+                  <ExpertConnect />
               </TabsContent>
           </Tabs>
         </div>
