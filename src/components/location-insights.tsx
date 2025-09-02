@@ -3,7 +3,8 @@
 import type { GetLocationInsightsOutput } from "@/ai/flows/get-location-insights";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Globe, Sprout, TestTube2, ThumbsUp } from "lucide-react";
+import { Globe, Sprout, TestTube2, ThumbsUp, AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 interface LocationInsightsProps {
     insights: GetLocationInsightsOutput | null;
@@ -71,6 +72,16 @@ export function LocationInsights({ insights, isLoading }: LocationInsightsProps)
                 <CardTitle className="font-headline text-2xl">Regional Insights</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
+                {insights.diseaseRiskWarning && (
+                    <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle className="font-bold">Weather-Based Risk Alert</AlertTitle>
+                        <AlertDescription>
+                            {insights.diseaseRiskWarning}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                  <InsightSection icon={<Globe className="h-4 w-4" />} title="Regional Recommendations">
                     <p>{insights.recommendations}</p>
                  </InsightSection>

@@ -17,10 +17,22 @@ const GetLocationInsightsInputSchema = z.object({
 export type GetLocationInsightsInput = z.infer<typeof GetLocationInsightsInputSchema>;
 
 const GetLocationInsightsOutputSchema = z.object({
-  regionalDiseases: z.array(z.string()).describe('A list of common crop diseases in the specified region.'),
-  regionalCrops: z.array(z.string()).describe('A list of crops that grow well in the specified region.'),
+  regionalDiseases: z
+    .array(z.string())
+    .describe('A list of common crop diseases in the specified region.'),
+  regionalCrops: z
+    .array(z.string())
+    .describe('A list of crops that grow well in the specified region.'),
   soilType: z.string().describe('The typical soil type in the region.'),
-  recommendations: z.string().describe('General recommendations for farming in this region.'),
+  recommendations: z
+    .string()
+    .describe('General recommendations for farming in this region.'),
+  diseaseRiskWarning: z
+    .string()
+    .optional()
+    .describe(
+      'A warning about current weather conditions that might increase disease risk (e.g., high humidity increasing fungal risk).'
+    ),
 });
 export type GetLocationInsightsOutput = z.infer<typeof GetLocationInsightsOutputSchema>;
 
@@ -94,6 +106,7 @@ Then, using the current weather and the location, provide the following:
 2.  A list of crops that grow well in this region.
 3.  The typical soil type of the region.
 4.  General recommendations for farming in this region, taking the current weather into account. Your recommendations should be specific and actionable.
+5.  A warning about current weather conditions that might increase disease risk (diseaseRiskWarning). For example, if humidity is high, warn about increased fungal risk. If there's no specific risk, this can be omitted.
 
 Here is the location:
 Latitude: {{{latitude}}}
