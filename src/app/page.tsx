@@ -246,26 +246,49 @@ export default function Home() {
       </header>
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
-        <div className="w-full max-w-2xl text-center">
-          {!imagePreview && !isCameraOpen && (
-            <div className="space-y-4 animate-in fade-in-50 duration-500">
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground font-headline">
-                Protect Your Harvest
-              </h2>
-              <p className="text-muted-foreground md:text-lg max-w-lg mx-auto">
-                Use your camera or upload a photo to instantly detect crop diseases.
-              </p>
+        <div className="w-full max-w-6xl">
+          {result || isLoading ? (
+            <div className="flex flex-col items-center w-full">
+              <div className="w-full max-w-2xl">
+                 <Card className="w-full overflow-hidden shadow-lg">
+                    <CardContent className="p-4 md:p-6">
+                      {renderContent()}
+                    </CardContent>
+                  </Card>
+              </div>
+              {isLoading && <AnalysisSkeleton />}
+              {result && <AnalysisResult result={result} onReset={handleReset} />}
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-8 md:gap-16 items-center animate-in fade-in-50 duration-500">
+              <div className="space-y-4 text-center md:text-left">
+                <h2 className="text-4xl md:text-5xl font-bold text-foreground font-headline tracking-tighter">
+                  AI-Powered Crop Health Analysis
+                </h2>
+                <p className="text-muted-foreground md:text-lg max-w-lg mx-auto md:mx-0">
+                  Instantly detect diseases, assess crop health, and get actionable insights to protect your harvest.
+                </p>
+                <div className="relative rounded-lg overflow-hidden mt-8 hidden md:block">
+                  <Image
+                    src="https://picsum.photos/600/400"
+                    alt="Healthy crops"
+                    width={600}
+                    height={400}
+                    className="object-cover w-full"
+                    data-ai-hint="healthy crops field"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+                </div>
+              </div>
+              <div className="w-full">
+                <Card className="w-full overflow-hidden shadow-lg">
+                  <CardContent className="p-4 md:p-6">
+                    {renderContent()}
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           )}
-
-          <Card className="mt-8 w-full overflow-hidden shadow-lg animate-in fade-in-50 duration-500">
-            <CardContent className="p-4 md:p-6">
-              {renderContent()}
-            </CardContent>
-          </Card>
-
-          {isLoading && <AnalysisSkeleton />}
-          {result && <AnalysisResult result={result} onReset={handleReset} />}
         </div>
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
@@ -275,3 +298,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
