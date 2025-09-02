@@ -59,16 +59,16 @@ export function CommunityHub() {
   return (
     <Card className="w-full max-w-2xl mt-4 animate-in fade-in-50 duration-500">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Community Hub</CardTitle>
+        <CardTitle className="font-headline text-2xl">Community Forum</CardTitle>
         <p className="text-muted-foreground pt-1">
-          Ask questions and get insights from the collective experience of farmers.
+          Learn from the collective experience of fellow farmers.
         </p>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSearch} className="flex items-center gap-2 mb-6">
           <Input
             type="text"
-            placeholder="e.g., 'How to deal with tomato blight?'"
+            placeholder="e.g., 'Dealing with tomato blight'"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             className="flex-grow"
@@ -88,21 +88,25 @@ export function CommunityHub() {
         {result && (
           <div className="space-y-8 animate-in fade-in-30 duration-300">
              <Alert>
-                <AlertTitle className="font-semibold">Topic Summary</AlertTitle>
-                <AlertDescription>{result.topicSummary}</AlertDescription>
+                <AlertTitle className="font-semibold text-primary">{result.topicSummary}</AlertTitle>
             </Alert>
             
             <div>
-              <h3 className="flex items-center text-lg font-semibold mb-3">
+              <h3 className="flex items-center text-lg font-semibold mb-3 text-foreground/90">
                 <MessageSquareQuote className="mr-2 h-5 w-5" />
-                Farmer Anecdotes
+                From the Community
               </h3>
               <div className="space-y-4">
                 {result.simulatedAnecdotes.map((anecdote, index) => (
-                   <Card key={index} className="bg-muted/50">
-                        <CardContent className="p-4">
-                            <p className="text-foreground/90 italic">"{anecdote.story}"</p>
-                            <p className="text-right text-sm text-muted-foreground mt-2">- {anecdote.farmerType}</p>
+                   <Card key={index} className="bg-card">
+                        <CardHeader className="p-4 flex flex-row items-center gap-3 space-y-0">
+                           <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                             <User className="w-5 h-5 text-muted-foreground" />
+                           </div>
+                           <div className="font-semibold text-sm">{anecdote.farmerType}</div>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0">
+                            <p className="text-foreground/90 leading-relaxed">{anecdote.story}</p>
                         </CardContent>
                    </Card>
                 ))}
@@ -110,13 +114,13 @@ export function CommunityHub() {
             </div>
             
             <div>
-              <h3 className="flex items-center text-lg font-semibold mb-3">
+              <h3 className="flex items-center text-lg font-semibold mb-3 text-foreground/90">
                 <Lightbulb className="mr-2 h-5 w-5" />
-                Common Solutions
+                Shared Solutions & Advice
               </h3>
                <div className="space-y-4">
                 {result.commonSolutions.map((solution, index) => (
-                    <div key={index} className="p-4 rounded-lg border">
+                    <div key={index} className="p-4 rounded-lg border bg-muted/30">
                         <p className="text-foreground/90">{solution.solution}</p>
                         <p className="text-xs text-muted-foreground mt-2 font-medium">
                             Source: {solution.source}
@@ -131,9 +135,9 @@ export function CommunityHub() {
         {!isLoading && !result && (
              <div className="flex flex-col items-center justify-center text-center space-y-4 h-64 border-2 border-dashed rounded-lg">
                 <Users className="w-16 h-16 text-muted-foreground/30" />
-                <h3 className="text-xl font-semibold">Ask the Community</h3>
+                <h3 className="text-xl font-semibold">Ask a Question</h3>
                 <p className="text-muted-foreground max-w-sm">
-                    Enter a topic above to get simulated discussions and solutions based on common farmer knowledge.
+                    Enter a topic above to see what the community is saying.
                 </p>
             </div>
         )}
