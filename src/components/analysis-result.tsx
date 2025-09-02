@@ -1,25 +1,60 @@
-import type { AnalyzeCropImageForDiseaseOutput } from '@/ai/flows/analyze-crop-image-for-disease';
+import type { SavedAnalysis } from '@/app/page';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText, Eye, TrendingDown, LifeBuoy } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText, Eye, TrendingDown, LifeBuoy, GitCompareArrows, ChevronsDown, ChevronsUp, Minus } from 'lucide-react';
+import Image from 'next/image';
+
 
 interface AnalysisResultProps {
-  result: AnalyzeCropImageForDiseaseOutput;
+  result: SavedAnalysis;
   onReset: () => void;
+  onCompare: (analysis: SavedAnalysis) => void;
 }
 
-export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
-  const confidencePercentage = Math.round(result.confidence * 100);
+export function AnalysisResult({ result, onReset, onCompare }: AnalysisResultProps) {
+  const confidencePercentage = Math.round((result.confidence || 0) * 100);
+
+  const renderTrendIcon = () => {
+    if (!result.comparison) return null;
+    switch (result.comparison.trend) {
+        case 'IMPROVING':
+            return <ChevronsUp className="h-4 w-4 text-green-600" />;
+        case 'WORSENING':
+            return <ChevronsDown className="h-4 w-4 text-red-600" />;
+        case 'STABLE':
+            return <Minus className="h-4 w-4 text-gray-600" />;
+        default:
+            return null;
+    }
+  }
 
   return (
     <Card className="w-full max-w-2xl mt-8 animate-in fade-in-50 duration-500">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Analysis Report</CardTitle>
+        <CardTitle className="font-headline text-2xl flex justify-between items-center">
+          <span>Analysis Report</span>
+           {result.comparison && (
+             <Badge className="text-sm bg-blue-100 text-blue-800">
+                <GitCompareArrows className="mr-1.5 h-4 w-4" />
+                Comparison
+             </Badge>
+           )}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6 text-left">
+        {result.comparison && (
+           <div className="p-4 rounded-lg bg-muted/50 space-y-3">
+              <h3 className="flex items-center text-base font-semibold text-muted-foreground">
+                {renderTrendIcon()}
+                <span className="ml-2">Comparison Result: <span className="font-bold text-foreground">{result.comparison.trend.charAt(0) + result.comparison.trend.slice(1).toLowerCase()}</span></span>
+              </h3>
+             <p className="text-foreground/90 leading-relaxed">{result.comparison.assessment}</p>
+           </div>
+        )}
+
         <div>
           <h3 className="text-sm font-semibold text-muted-foreground mb-2">Overall Status</h3>
           {result.diseaseDetected ? (
@@ -142,10 +177,14 @@ export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
         )}
 
       </CardContent>
-      <CardFooter>
+      <CardFooter className="flex justify-between">
         <Button onClick={onReset} variant="outline">
           <RefreshCw className="mr-2 h-4 w-4" />
           Scan Another Crop
+        </Button>
+         <Button onClick={() => onCompare(result)}>
+          <GitCompareArrows className="mr-2 h-4 w-4" />
+          Compare with New Photo
         </Button>
       </CardFooter>
     </Card>

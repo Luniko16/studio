@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,20 +20,25 @@ import { getLocationInsights, GetLocationInsightsOutput } from '@/ai/flows/get-l
 import { analyzeCropVideo, AnalyzeCropVideoOutput } from '@/ai/flows/analyze-crop-video';
 import { VideoAnalysisResult } from '@/components/video-analysis-result';
 import { Input } from '@/components/ui/input';
+import { compareCropImages, CompareCropImagesOutput } from '@/ai/flows/compare-crop-images';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
   id: string;
   date: string;
   image: string;
+  comparison?: CompareCropImagesOutput['comparison'];
+}
+
+type ComparisonState = {
+  isComparing: boolean;
+  previousAnalysis: SavedAnalysis | null;
 }
 
 export default function Home() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalyzeCropImageForDiseaseOutput | null>(
-    null
-  );
+  const [result, setResult] = useState<SavedAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -49,6 +54,10 @@ export default function Home() {
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [videoResult, setVideoResult] = useState<AnalyzeCropVideoOutput | null>(null);
   const [isAnalyzingVideo, setIsAnalyzingVideo] = useState(false);
+  
+  // Comparison state
+  const [comparisonState, setComparisonState] = useState<ComparisonState>({ isComparing: false, previousAnalysis: null });
+
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -146,15 +155,9 @@ export default function Home() {
     }
   }, [isCameraOpen, isRecording, toast]);
 
-  const saveAnalysisToHistory = (analysisResult: AnalyzeCropImageForDiseaseOutput, image: string) => {
+  const saveAnalysisToHistory = (analysisResult: SavedAnalysis) => {
     try {
-      const newAnalysis: SavedAnalysis = {
-        ...analysisResult,
-        id: new Date().toISOString(),
-        date: new Date().toISOString(),
-        image: image,
-      };
-      const updatedHistory = [newAnalysis, ...history];
+      const updatedHistory = [analysisResult, ...history];
       setHistory(updatedHistory);
       localStorage.setItem('analysisHistory', JSON.stringify(updatedHistory));
     } catch (error) {
@@ -177,7 +180,9 @@ export default function Home() {
         setImagePreview(reader.result as string);
       };
       reader.readAsDataURL(file);
-      setResult(null); // Reset previous results
+      if (!comparisonState.isComparing) {
+        setResult(null); // Reset previous results unless we are in comparison mode
+      }
     }
   };
   
@@ -201,12 +206,45 @@ export default function Home() {
     setResult(null);
 
     try {
-      const analysisResult = await analyzeCropImageForDisease({
-        photoDataUri: imagePreview,
-        cropName: cropName || undefined,
-      });
-      setResult(analysisResult);
-      saveAnalysisToHistory(analysisResult, imagePreview);
+       if (comparisonState.isComparing && comparisonState.previousAnalysis) {
+        // Handle comparison analysis
+        const comparisonResult = await compareCropImages({
+          previousPhotoDataUri: comparisonState.previousAnalysis.image,
+          newPhotoDataUri: imagePreview,
+          previousAnalysis: {
+            diseaseDetected: comparisonState.previousAnalysis.diseaseDetected,
+            diseaseName: comparisonState.previousAnalysis.diseaseName,
+            assessment: comparisonState.previousAnalysis.assessment
+          }
+        });
+        
+        const newAnalysisResult: SavedAnalysis = {
+          ...comparisonResult.newAnalysis,
+          id: new Date().toISOString(),
+          date: new Date().toISOString(),
+          image: imagePreview,
+          comparison: comparisonResult.comparison
+        };
+
+        setResult(newAnalysisResult);
+        saveAnalysisToHistory(newAnalysisResult);
+
+      } else {
+        // Handle standard analysis
+        const analysisResult = await analyzeCropImageForDisease({
+          photoDataUri: imagePreview,
+          cropName: cropName || undefined,
+        });
+
+        const newSavedAnalysis: SavedAnalysis = {
+          ...analysisResult,
+          id: new Date().toISOString(),
+          date: new Date().toISOString(),
+          image: imagePreview,
+        }
+        setResult(newSavedAnalysis);
+        saveAnalysisToHistory(newSavedAnalysis);
+      }
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({
@@ -217,6 +255,7 @@ export default function Home() {
       });
     } finally {
       setIsLoading(false);
+      setComparisonState({ isComparing: false, previousAnalysis: null });
     }
   };
   
@@ -246,6 +285,7 @@ export default function Home() {
     setResult(null);
     setIsCameraOpen(false);
     setCropName('');
+    setComparisonState({ isComparing: false, previousAnalysis: null });
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -272,7 +312,9 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL('image/jpeg');
         setImagePreview(dataUri);
-        setResult(null);
+        if (!comparisonState.isComparing) {
+          setResult(null);
+        }
       }
       setIsCameraOpen(false);
     }
@@ -311,6 +353,22 @@ export default function Home() {
     setResult(item);
     setImagePreview(item.image);
     setActiveTab('scan');
+  }
+
+  const handleStartComparison = (analysis: SavedAnalysis) => {
+    setComparisonState({
+      isComparing: true,
+      previousAnalysis: analysis
+    });
+    // Reset the image preview for the new photo
+    setImagePreview(null);
+    setResult(analysis); // Keep displaying the old analysis for context
+    setActiveTab('scan');
+    // Prompt user to upload a new photo
+    toast({
+      title: "Ready for Comparison",
+      description: "Use the camera or upload a new photo to compare with your previous analysis.",
+    });
   }
 
   const renderInitialState = () => (
@@ -367,9 +425,37 @@ export default function Home() {
       </div>
     </div>
   );
+  
+  const renderComparisonUpload = () => (
+     <div className="space-y-4">
+        <Alert>
+          <GitCompareArrows className="h-4 w-4" />
+          <AlertTitle>Comparing Analysis</AlertTitle>
+          <AlertDescription>
+            Upload or take a new photo to compare with the previous analysis from {comparisonState.previousAnalysis && new Date(comparisonState.previousAnalysis.date).toLocaleDateString()}.
+          </AlertDescription>
+        </Alert>
+        {renderInitialState()}
+     </div>
+  )
 
   const renderPreviewState = () => (
     <div className="space-y-4">
+       {comparisonState.isComparing && comparisonState.previousAnalysis && (
+        <div className="flex gap-4 items-center p-3 rounded-lg border bg-muted/50">
+            <Image
+                src={comparisonState.previousAnalysis.image}
+                alt="Previous analysis"
+                width={64}
+                height={64}
+                className="rounded-md object-cover w-16 h-16"
+              />
+            <div>
+              <p className="text-sm font-semibold">Comparing with previous analysis</p>
+              <p className="text-xs text-muted-foreground">{new Date(comparisonState.previousAnalysis.date).toLocaleString()}</p>
+            </div>
+        </div>
+      )}
       <div className="relative group aspect-video rounded-lg overflow-hidden border">
         <Image
           src={imagePreview!}
@@ -399,6 +485,7 @@ export default function Home() {
             placeholder="e.g., Tomato, Corn"
             value={cropName}
             onChange={(e) => setCropName(e.target.value)}
+            disabled={comparisonState.isComparing}
           />
       </div>
       <Button
@@ -410,12 +497,12 @@ export default function Home() {
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Analyzing...
+            {comparisonState.isComparing ? 'Comparing...' : 'Analyzing...'}
           </>
         ) : (
           <>
-            <BarChart className="mr-2 h-5 w-5" />
-            Analyze Crop
+            {comparisonState.isComparing ? <GitCompareArrows className="mr-2 h-5 w-5" /> : <BarChart className="mr-2 h-5 w-5" />}
+            {comparisonState.isComparing ? 'Compare Photos' : 'Analyze Crop'}
           </>
         )}
       </Button>
@@ -423,6 +510,9 @@ export default function Home() {
   );
 
   const renderScanContent = () => {
+    if (comparisonState.isComparing && !imagePreview) {
+      return renderComparisonUpload();
+    }
     if (isCameraOpen) {
       return renderCameraView();
     }
@@ -572,7 +662,7 @@ export default function Home() {
                     </Card>
                   </TabsContent>
                   <TabsContent value="history">
-                     <AnalysisHistory history={history} onSelect={viewHistoryItem}/>
+                     <AnalysisHistory history={history} onSelect={viewHistoryItem} onCompare={handleStartComparison}/>
                   </TabsContent>
                    <TabsContent value="insights">
                      <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
@@ -580,7 +670,7 @@ export default function Home() {
                 </Tabs>
               </div>
               {isLoading && activeTab === 'scan' && <AnalysisSkeleton />}
-              {result && activeTab === 'scan' && <AnalysisResult result={result} onReset={handleReset} />}
+              {result && activeTab === 'scan' && <AnalysisResult result={result} onReset={handleReset} onCompare={handleStartComparison}/>}
               {isAnalyzingVideo && activeTab === 'video' && <AnalysisSkeleton />}
               {videoResult && activeTab === 'video' && <VideoAnalysisResult result={videoResult} onReset={handleVideoReset} />}
 

@@ -5,15 +5,16 @@ import type { SavedAnalysis } from '@/app/page';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, CheckCircle2, History } from 'lucide-react';
+import { AlertCircle, CheckCircle2, GitCompareArrows, History } from 'lucide-react';
 import { Button } from './ui/button';
 
 interface AnalysisHistoryProps {
   history: SavedAnalysis[];
   onSelect: (item: SavedAnalysis) => void;
+  onCompare: (item: SavedAnalysis) => void;
 }
 
-export function AnalysisHistory({ history, onSelect }: AnalysisHistoryProps) {
+export function AnalysisHistory({ history, onSelect, onCompare }: AnalysisHistoryProps) {
   if (history.length === 0) {
     return (
       <Card className="mt-4">
@@ -57,6 +58,11 @@ export function AnalysisHistory({ history, onSelect }: AnalysisHistoryProps) {
                       <p className="text-sm text-muted-foreground">
                         {new Date(item.date).toLocaleString()}
                       </p>
+                       {item.comparison && (
+                        <p className="text-xs text-primary font-medium mt-1">
+                          (Comparison Report)
+                        </p>
+                      )}
                     </div>
                      {item.diseaseDetected ? (
                       <Badge variant="destructive" className="text-xs">
@@ -70,9 +76,16 @@ export function AnalysisHistory({ history, onSelect }: AnalysisHistoryProps) {
                       </Badge>
                     )}
                   </div>
-                   <Button variant="link" className="p-0 h-auto mt-2" onClick={() => onSelect(item)}>
-                      View Report
-                   </Button>
+                  <div className="flex items-center gap-2 mt-2">
+                     <Button variant="link" className="p-0 h-auto" onClick={() => onSelect(item)}>
+                        View Report
+                     </Button>
+                      <span className="text-muted-foreground/50">|</span>
+                     <Button variant="link" className="p-0 h-auto" onClick={() => onCompare(item)}>
+                        <GitCompareArrows className="w-3 h-3 mr-1"/>
+                        Compare
+                     </Button>
+                   </div>
                 </div>
               </div>
             ))}

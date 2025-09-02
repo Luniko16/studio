@@ -32,7 +32,7 @@ const AnalyzeCropImageForDiseaseOutputSchema = z.object({
   assessment: z
     .string()
     .describe('An overall assessment of the crop health based on the image.'),
-  treatment: z.array(z.string()).describe('A list of recommended pesticides, fungicides, or organic treatments for the detected disease.'),
+  treatment: z.array(z.string()).describe('A list of recommended pesticides, fungicides, or organic treatments.'),
   prevention: z.array(z.string()).describe('A list of suggested prevention measures for the future.'),
   safeHandlingInstructions: z.array(z.string()).optional().describe('Instructions for safely handling recommended treatments.'),
   disclaimer: z.string().optional().describe('A disclaimer to show when confidence is low'),
