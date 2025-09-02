@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { analyzeCropImageForDisease } from '@/ai/flows/analyze-crop-image-for-di
 import { AnalysisResult } from '@/components/analysis-result';
 import { AnalysisSkeleton } from '@/components/analysis-skeleton';
 import { Icons } from '@/components/icons';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function Home() {
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -20,8 +21,48 @@ export default function Home() {
     null
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (isCameraOpen) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+          });
+          setHasCameraPermission(true);
+
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description:
+              'Please enable camera permissions in your browser settings to use this app.',
+          });
+          setIsCameraOpen(false);
+        }
+      };
+
+      getCameraPermission();
+
+      return () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+          const stream = videoRef.current.srcObject as MediaStream;
+          stream.getTracks().forEach((track) => track.stop());
+        }
+      };
+    }
+  }, [isCameraOpen, toast]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -37,7 +78,7 @@ export default function Home() {
   };
 
   const handleAnalyze = async () => {
-    if (!imageFile || !imagePreview) return;
+    if (!imagePreview) return;
 
     setIsLoading(true);
     setResult(null);
@@ -64,10 +105,134 @@ export default function Home() {
     setImageFile(null);
     setImagePreview(null);
     setResult(null);
+    setIsCameraOpen(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
+
+  const handleCapture = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const dataUri = canvas.toDataURL('image/jpeg');
+        setImagePreview(dataUri);
+      }
+      setIsCameraOpen(false);
+    }
+  };
+
+  const renderInitialState = () => (
+     <div
+        className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-12 space-y-4"
+      >
+        <Button onClick={() => setIsCameraOpen(true)} size="lg">
+          <Video className="mr-2" />
+          Use Camera
+        </Button>
+        <div className="relative flex items-center text-sm text-muted-foreground">
+          <span className="flex-grow border-t"></span>
+          <span className="mx-2">OR</span>
+          <span className="flex-grow border-t"></span>
+        </div>
+        <Button onClick={() => fileInputRef.current?.click()} variant="outline">
+          <Upload className="mr-2" />
+          Upload Image
+        </Button>
+         <p className="text-sm text-muted-foreground pt-2">
+            PNG, JPG, or WEBP
+          </p>
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleImageChange}
+          className="hidden"
+          accept="image/png, image/jpeg, image/webp"
+        />
+    </div>
+  );
+
+  const renderCameraView = () => (
+    <div className="space-y-4">
+      <div className="relative aspect-video rounded-lg overflow-hidden border bg-black">
+         <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+      </div>
+      {hasCameraPermission === false && (
+         <Alert variant="destructive">
+            <AlertTitle>Camera Access Required</AlertTitle>
+            <AlertDescription>
+              Please allow camera access to use this feature.
+            </AlertDescription>
+        </Alert>
+      )}
+       <div className="flex justify-between gap-2">
+          <Button onClick={() => setIsCameraOpen(false)} variant="outline">
+            Cancel
+          </Button>
+          <Button onClick={handleCapture} disabled={hasCameraPermission !== true}>
+            <Camera className="mr-2" />
+            Capture Photo
+          </Button>
+      </div>
+    </div>
+  );
+
+  const renderPreviewState = () => (
+    <div className="space-y-4">
+      <div className="relative group aspect-video rounded-lg overflow-hidden border">
+        <Image
+          src={imagePreview!}
+          alt="Crop preview"
+          fill
+          className="object-contain"
+          sizes="(max-width: 768px) 100vw, 672px"
+          data-ai-hint="crop leaf"
+        />
+        <Button
+          variant="destructive"
+          size="icon"
+          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+          onClick={handleReset}
+          aria-label="Remove image"
+        >
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+      <Button
+        onClick={handleAnalyze}
+        disabled={isLoading}
+        className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+        size="lg"
+      >
+        {isLoading ? (
+          <>
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            Analyzing...
+          </>
+        ) : (
+          <>
+            <BarChart className="mr-2 h-5 w-5" />
+            Analyze Crop
+          </>
+        )}
+      </Button>
+    </div>
+  );
+
+  const renderContent = () => {
+    if (isCameraOpen) {
+      return renderCameraView();
+    }
+    if (imagePreview) {
+      return renderPreviewState();
+    }
+    return renderInitialState();
+  }
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-body">
@@ -82,83 +247,20 @@ export default function Home() {
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-2xl text-center">
-          {!imagePreview && (
+          {!imagePreview && !isCameraOpen && (
             <div className="space-y-4 animate-in fade-in-50 duration-500">
               <h2 className="text-3xl md:text-4xl font-bold text-foreground font-headline">
                 Protect Your Harvest
               </h2>
               <p className="text-muted-foreground md:text-lg max-w-lg mx-auto">
-                Upload a photo of your crop to instantly detect diseases and get
-                expert recommendations.
+                Use your camera or upload a photo to instantly detect crop diseases.
               </p>
             </div>
           )}
 
           <Card className="mt-8 w-full overflow-hidden shadow-lg animate-in fade-in-50 duration-500">
             <CardContent className="p-4 md:p-6">
-              {!imagePreview ? (
-                <div
-                  className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-12 cursor-pointer hover:border-primary hover:bg-accent/10 transition-colors"
-                  onClick={() => fileInputRef.current?.click()}
-                  role="button"
-                  aria-label="Upload crop image"
-                >
-                  <Camera className="w-16 h-16 text-muted-foreground mb-4" />
-                  <span className="text-primary font-semibold">
-                    Click to upload an image
-                  </span>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    PNG, JPG, or WEBP
-                  </p>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleImageChange}
-                    className="hidden"
-                    accept="image/png, image/jpeg, image/webp"
-                  />
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="relative group aspect-video rounded-lg overflow-hidden border">
-                    <Image
-                      src={imagePreview}
-                      alt="Crop preview"
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 768px) 100vw, 672px"
-                      data-ai-hint="crop leaf"
-                    />
-                    <Button
-                      variant="destructive"
-                      size="icon"
-                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                      onClick={handleReset}
-                      aria-label="Remove image"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <Button
-                    onClick={handleAnalyze}
-                    disabled={isLoading}
-                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-                    size="lg"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <BarChart className="mr-2 h-5 w-5" />
-                        Analyze Crop
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
+              {renderContent()}
             </CardContent>
           </Card>
 
