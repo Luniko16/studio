@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2, MessageSquareQuote, Lightbulb, User } from 'lucide-react';
+import { Search, Loader2, MessageSquareQuote, Lightbulb, User, Users } from 'lucide-react';
 import { getCommunityInsights, GetCommunityInsightsOutput } from '@/ai/flows/get-community-insights';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
