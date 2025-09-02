@@ -81,7 +81,6 @@ export default function Home() {
       if (currentUser) {
         setUser(currentUser);
       } else {
-        setUser(null);
         router.push('/signin');
       }
       setAuthLoading(false);
@@ -105,6 +104,7 @@ export default function Home() {
     }
 
     // Get location for insights
+    setIsLoadingInsights(true);
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (position) => {
         const { latitude, longitude } = position.coords;
