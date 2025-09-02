@@ -44,7 +44,7 @@ export const countryCodes = [
     { name: 'Costa Rica', dial_code: '+506', code: 'CR' },
     { name: 'Croatia', dial_code: '+385', code: 'HR' },
     { name: 'Cuba', dial_code: '+53', code: 'CU' },
-    { name: 'Cyprus', dial_code: '+537', code: 'CY' },
+    { name: 'Cyprus', dial_code: '+357', code: 'CY' },
     { name: 'Czech Republic', dial_code: '+420', code: 'CZ' },
     { name: 'Denmark', dial_code: '+45', code: 'DK' },
     { name: 'Djibouti', dial_code: '+253', code: 'DJ' },
@@ -78,7 +78,7 @@ export const countryCodes = [
     { name: 'Guatemala', dial_code: '+502', code: 'GT' },
     { name: 'Guinea', dial_code: '+224', code: 'GN' },
     { name: 'Guinea-Bissau', dial_code: '+245', code: 'GW' },
-    { name: 'Guyana', dial_code: '+595', code: 'GY' },
+    { name: 'Guyana', dial_code: '+592', code: 'GY' },
     { name: 'Haiti', dial_code: '+509', code: 'HT' },
     { name: 'Honduras', dial_code: '+504', code: 'HN' },
     { name: 'Hong Kong', dial_code: '+852', code: 'HK' },
@@ -162,7 +162,7 @@ export const countryCodes = [
     { name: 'Serbia', dial_code: '+381', code: 'RS' },
     { name: 'Seychelles', dial_code: '+248', code: 'SC' },
     { name: 'Sierra Leone', dial_code: '+232', code: 'SL' },
-    { name: 'Singapore', dial_code: '+65', code: 'SG' },
+    { name: 'Singapore', dial_code: '+65', 'SG' },
     { name: 'Slovakia', dial_code: '+421', code: 'SK' },
     { name: 'Slovenia', dial_code: '+386', code: 'SI' },
     { name: 'Solomon Islands', dial_code: '+677', code: 'SB' },
@@ -207,3 +207,5 @@ export const countryCodes = [
     { name: 'Zambia', dial_code: '+260', code: 'ZM' },
     { name: 'Zimbabwe', dial_code: '+263', code: 'ZW' },
 ];
+
+    
