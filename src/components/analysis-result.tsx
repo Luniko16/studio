@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck } from 'lucide-react';
 
 interface AnalysisResultProps {
   result: AnalyzeCropImageForDiseaseOutput;
@@ -46,6 +46,34 @@ export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
           <h3 className="text-sm font-semibold text-muted-foreground mb-2">AI Assessment</h3>
           <p className="text-foreground/90 leading-relaxed">{result.assessment}</p>
         </div>
+
+        {result.treatment?.length > 0 && (
+          <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <Syringe className="mr-2 h-4 w-4" />
+              Treatment Suggestions
+            </h3>
+            <ul className="list-disc pl-5 space-y-1 text-foreground/90">
+              {result.treatment.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {result.prevention?.length > 0 && (
+          <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <ShieldCheck className="mr-2 h-4 w-4" />
+              Prevention Measures
+            </h3>
+            <ul className="list-disc pl-5 space-y-1 text-foreground/90">
+              {result.prevention.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div>
           <h3 className="text-sm font-semibold text-muted-foreground mb-2">Confidence Level</h3>

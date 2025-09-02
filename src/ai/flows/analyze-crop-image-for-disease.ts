@@ -28,6 +28,8 @@ const AnalyzeCropImageForDiseaseOutputSchema = z.object({
   assessment: z
     .string()
     .describe('An overall assessment of the crop health based on the image.'),
+  treatment: z.array(z.string()).describe('A list of suggested treatment measures for the detected disease.'),
+  prevention: z.array(z.string()).describe('A list of suggested prevention measures for the future.'),
   disclaimer: z.string().optional().describe('A disclaimer to show when confidence is low'),
 });
 export type AnalyzeCropImageForDiseaseOutput = z.infer<typeof AnalyzeCropImageForDiseaseOutputSchema>;
@@ -48,13 +50,15 @@ const prompt = ai.definePrompt({
 2.  The name of the detected disease, if any (diseaseName: string).
 3.  The confidence level (0-1) of the disease detection (confidence: number).
 4.  An overall assessment of the crop health based on the image (assessment: string).
-5.  A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
+5.  A list of suggested treatment measures for the detected disease (treatment: string[]).
+6.  A list of suggested prevention measures for the future (prevention: string[]).
+7.  A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
 
 Here is the crop image:
 
 {{media url=photoDataUri}}
 
-Ensure that your output is formatted as a JSON object matching the AnalyzeCropImageForDiseaseOutputSchema. Provide detailed assessment. If there's a disease detected, describe its symptoms and potential impact on the crop. If confidence is low, encourage the user to seek expert advice.
+Ensure that your output is formatted as a JSON object matching the AnalyzeCropImageForDiseaseOutputSchema. Provide detailed assessment. If there's a disease detected, describe its symptoms, potential impact on the crop, and provide actionable treatment and prevention steps. If no disease is detected, the treatment and prevention arrays can be empty. If confidence is low, encourage the user to seek expert advice.
 `,
   config: {
     safetySettings: [
