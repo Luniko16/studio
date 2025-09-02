@@ -1,3 +1,175 @@
+'use client';
+
+import { useState, useRef } from 'react';
+import Image from 'next/image';
+import { Camera, Loader2, BarChart, X } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import type { AnalyzeCropImageForDiseaseOutput } from '@/ai/flows/analyze-crop-image-for-disease';
+import { analyzeCropImageForDisease } from '@/ai/flows/analyze-crop-image-for-disease';
+import { AnalysisResult } from '@/components/analysis-result';
+import { AnalysisSkeleton } from '@/components/analysis-skeleton';
+import { Icons } from '@/components/icons';
+
 export default function Home() {
-  return <></>;
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [result, setResult] = useState<AnalyzeCropImageForDiseaseOutput | null>(
+    null
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+      setResult(null); // Reset previous results
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!imageFile || !imagePreview) return;
+
+    setIsLoading(true);
+    setResult(null);
+
+    try {
+      const analysisResult = await analyzeCropImageForDisease({
+        photoDataUri: imagePreview,
+      });
+      setResult(analysisResult);
+    } catch (error) {
+      console.error('Analysis failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Analysis Failed',
+        description:
+          'The AI model could not process the image. Please try again.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    setResult(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background font-body">
+      <header className="p-4 border-b border-border shadow-sm bg-card/80 backdrop-blur-sm sticky top-0 z-20">
+        <div className="container mx-auto flex items-center gap-3">
+          <Icons.Logo className="w-8 h-8 text-primary" />
+          <h1 className="text-2xl font-bold font-headline text-foreground">
+            CropSafe
+          </h1>
+        </div>
+      </header>
+
+      <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
+        <div className="w-full max-w-2xl text-center">
+          {!imagePreview && (
+            <div className="space-y-4 animate-in fade-in-50 duration-500">
+              <h2 className="text-3xl md:text-4xl font-bold text-foreground font-headline">
+                Protect Your Harvest
+              </h2>
+              <p className="text-muted-foreground md:text-lg max-w-lg mx-auto">
+                Upload a photo of your crop to instantly detect diseases and get
+                expert recommendations.
+              </p>
+            </div>
+          )}
+
+          <Card className="mt-8 w-full overflow-hidden shadow-lg animate-in fade-in-50 duration-500">
+            <CardContent className="p-4 md:p-6">
+              {!imagePreview ? (
+                <div
+                  className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-12 cursor-pointer hover:border-primary hover:bg-accent/10 transition-colors"
+                  onClick={() => fileInputRef.current?.click()}
+                  role="button"
+                  aria-label="Upload crop image"
+                >
+                  <Camera className="w-16 h-16 text-muted-foreground mb-4" />
+                  <span className="text-primary font-semibold">
+                    Click to upload an image
+                  </span>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    PNG, JPG, or WEBP
+                  </p>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleImageChange}
+                    className="hidden"
+                    accept="image/png, image/jpeg, image/webp"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="relative group aspect-video rounded-lg overflow-hidden border">
+                    <Image
+                      src={imagePreview}
+                      alt="Crop preview"
+                      fill
+                      className="object-contain"
+                      sizes="(max-width: 768px) 100vw, 672px"
+                      data-ai-hint="crop leaf"
+                    />
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      onClick={handleReset}
+                      aria-label="Remove image"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <Button
+                    onClick={handleAnalyze}
+                    disabled={isLoading}
+                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                    size="lg"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      <>
+                        <BarChart className="mr-2 h-5 w-5" />
+                        Analyze Crop
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {isLoading && <AnalysisSkeleton />}
+          {result && <AnalysisResult result={result} onReset={handleReset} />}
+        </div>
+      </main>
+      <footer className="p-4 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} CropSafe. AI analysis is for informational
+        purposes only.
+      </footer>
+    </div>
+  );
 }
