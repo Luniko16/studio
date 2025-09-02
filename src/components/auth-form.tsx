@@ -3,11 +3,9 @@
 import { useState } from 'react';
 import {
   getAuth,
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendEmailVerification,
-  updateProfile,
 } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +15,7 @@ import { app } from '@/lib/firebase';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
 import { countryCodes } from '@/lib/country-codes';
+import { sendVerificationEmail } from '@/ai/flows/send-verification-email';
 
 export function AuthForm() {
   const [email, setEmail] = useState('');
@@ -24,56 +23,73 @@ export function AuthForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [countryCode, setCountryCode] = useState('+1');
+  const [countryCode, setCountryCode] = useState('+234');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const { toast } = useToast();
   const auth = getAuth(app);
+  const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      if (isSignUp) {
-        if (!firstName || !lastName || !phoneNumber) {
-            toast({
-                variant: 'destructive',
-                title: 'Missing Fields',
-                description: 'Please fill out all fields to sign up.',
-            });
-            setIsLoading(false);
-            return;
-        }
-        if (password !== confirmPassword) {
-            toast({
-                variant: 'destructive',
-                title: 'Passwords do not match',
-                description: 'Please ensure your passwords match.',
-            });
-            setIsLoading(false);
-            return;
-        }
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(userCredential.user, {
-            displayName: `${firstName} ${lastName}`,
-        });
-        // Note: Phone number is collected but not stored in Firebase Auth profile by default.
-        // It would require a database like Firestore to store this additional user data.
-        await sendEmailVerification(userCredential.user);
+  const handleSignUp = async () => {
+    if (!firstName || !lastName || !phoneNumber) {
         toast({
-          title: 'Account Created',
-          description: "A verification email has been sent. Please check your inbox to verify your account.",
+            variant: 'destructive',
+            title: 'Missing Fields',
+            description: 'Please fill out all fields to sign up.',
         });
-      } else {
+        return;
+    }
+    if (password !== confirmPassword) {
+        toast({
+            variant: 'destructive',
+            title: 'Passwords do not match',
+            description: 'Please ensure your passwords match.',
+        });
+        return;
+    }
+
+    setIsLoading(true);
+    try {
+        const result = await sendVerificationEmail({ email });
+
+        sessionStorage.setItem('user-verification-data', JSON.stringify({
+            email,
+            password,
+            firstName,
+            lastName,
+            phoneNumber: `${countryCode}${phoneNumber}`,
+            verificationCode: result.code,
+        }));
+        
+        toast({
+            title: 'Verification Code Sent',
+            description: `For demonstration purposes, your code is ${result.code}. In a real app, this would be emailed.`,
+        });
+
+        router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+
+    } catch (error: any) {
+         console.error(error);
+         toast({
+            variant: 'destructive',
+            title: 'Sign Up Failed',
+            description: error.message || 'An unknown error occurred.',
+         });
+    } finally {
+        setIsLoading(false);
+    }
+  }
+
+  const handleSignIn = async () => {
+    setIsLoading(true);
+     try {
         await signInWithEmailAndPassword(auth, email, password);
         toast({
           title: 'Signed In',
           description: 'Welcome back!',
         });
-      }
-      // Redirect is handled by the onAuthStateChanged listener in the main page
+      // Redirect is handled by the onAuthStateChanged listener in the page
     } catch (error: any) {
       console.error(error);
       toast({
@@ -83,6 +99,15 @@ export function AuthForm() {
       });
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSignUp) {
+        handleSignUp();
+    } else {
+        handleSignIn();
     }
   };
 

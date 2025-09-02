@@ -16,7 +16,17 @@ export default function SignInPage() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
-        router.push('/');
+        // If user is logged in, but their email is not verified,
+        // and they are not on the verification page, redirect them.
+        if (!user.emailVerified && window.location.pathname !== '/verify-email') {
+           // Clear any pending verification data and redirect to signin
+           sessionStorage.removeItem('user-verification-data');
+           router.push('/signin');
+        } else if (user.emailVerified) {
+             router.push('/');
+        } else {
+            setLoading(false);
+        }
       } else {
         setLoading(false);
       }
