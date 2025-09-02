@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users, Stethoscope } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users, Stethoscope, Lock } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,7 +37,12 @@ type ComparisonState = {
   previousAnalysis: SavedAnalysis | null;
 }
 
+const SECRET_CODE = '#Capa61T1';
+
 export default function Home() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [secretCode, setSecretCode] = useState('');
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [result, setResult] = useState<SavedAnalysis | null>(null);
@@ -373,6 +378,23 @@ export default function Home() {
     });
   }
 
+  const handleSecretCodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (secretCode === SECRET_CODE) {
+      setIsAuthenticated(true);
+      toast({
+        title: 'Access Granted',
+        description: 'Welcome to CropSafe!',
+      });
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Access Denied',
+        description: 'The secret code is incorrect.',
+      });
+    }
+  };
+
   const renderInitialState = () => (
      <div
         className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-6 md:p-12 space-y-4"
@@ -606,7 +628,34 @@ export default function Home() {
     return renderVideoInitialState();
   };
 
-
+  const renderAuthGate = () => (
+    <div className="flex flex-col items-center justify-center p-8">
+      <Card className="w-full max-w-sm">
+        <CardContent className="p-6">
+          <form onSubmit={handleSecretCodeSubmit} className="space-y-4">
+            <div className="text-center space-y-2">
+               <div className="flex justify-center">
+                 <Lock className="w-10 h-10 text-muted-foreground" />
+               </div>
+               <h2 className="text-xl font-semibold">Enter Secret Code</h2>
+               <p className="text-sm text-muted-foreground">
+                  Access to this application is restricted.
+               </p>
+            </div>
+            <Input
+              type="password"
+              placeholder="Secret Code"
+              value={secretCode}
+              onChange={(e) => setSecretCode(e.target.value)}
+            />
+            <Button type="submit" className="w-full">
+              Unlock
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-body">
@@ -621,66 +670,68 @@ export default function Home() {
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-2xl">
-           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-6">
-                <TabsTrigger value="scan">
-                  <BarChart className="mr-2"/>
-                  Image
-                </TabsTrigger>
-                <TabsTrigger value="video">
-                  <Video className="mr-2"/>
-                  Video
-                </TabsTrigger>
-                <TabsTrigger value="history">
-                  <History className="mr-2"/>
-                  History
-                </TabsTrigger>
-                <TabsTrigger value="insights">
-                  <MapPin className="mr-2"/>
-                  Insights
-                </TabsTrigger>
-                <TabsTrigger value="community">
-                  <Users className="mr-2"/>
-                  Community
-                </TabsTrigger>
-                <TabsTrigger value="expert">
-                  <Stethoscope className="mr-2"/>
-                  Expert
-                </TabsTrigger>
-              </TabsList>
+           {!isAuthenticated ? renderAuthGate() : (
+             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-6">
+                  <TabsTrigger value="scan">
+                    <BarChart className="mr-2"/>
+                    Image
+                  </TabsTrigger>
+                  <TabsTrigger value="video">
+                    <Video className="mr-2"/>
+                    Video
+                  </TabsTrigger>
+                  <TabsTrigger value="history">
+                    <History className="mr-2"/>
+                    History
+                  </TabsTrigger>
+                  <TabsTrigger value="insights">
+                    <MapPin className="mr-2"/>
+                    Insights
+                  </TabsTrigger>
+                  <TabsTrigger value="community">
+                    <Users className="mr-2"/>
+                    Community
+                  </TabsTrigger>
+                  <TabsTrigger value="expert">
+                    <Stethoscope className="mr-2"/>
+                    Expert
+                  </TabsTrigger>
+                </TabsList>
 
-              <TabsContent value="scan">
-                <Card className="w-full overflow-hidden shadow-lg mt-4">
-                  <CardContent className="p-4 md:p-6">
-                    {renderScanContent()}
-                  </CardContent>
-                </Card>
-              </TabsContent>
+                <TabsContent value="scan">
+                  <Card className="w-full overflow-hidden shadow-lg mt-4">
+                    <CardContent className="p-4 md:p-6">
+                      {renderScanContent()}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
 
-              <TabsContent value="video">
-                <Card className="w-full overflow-hidden shadow-lg mt-4">
-                  <CardContent className="p-4 md:p-6">
-                    {renderVideoContent()}
-                  </CardContent>
-                </Card>
-              </TabsContent>
+                <TabsContent value="video">
+                  <Card className="w-full overflow-hidden shadow-lg mt-4">
+                    <CardContent className="p-4 md:p-6">
+                      {renderVideoContent()}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
 
-              <TabsContent value="history">
-                  <AnalysisHistory history={history} onSelect={viewHistoryItem} onCompare={handleStartComparison}/>
-              </TabsContent>
+                <TabsContent value="history">
+                    <AnalysisHistory history={history} onSelect={viewHistoryItem} onCompare={handleStartComparison}/>
+                </TabsContent>
 
-              <TabsContent value="insights">
-                  <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
-              </TabsContent>
-              
-              <TabsContent value="community">
-                  <CommunityHub />
-              </TabsContent>
+                <TabsContent value="insights">
+                    <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
+                </TabsContent>
+                
+                <TabsContent value="community">
+                    <CommunityHub />
+                </TabsContent>
 
-              <TabsContent value="expert">
-                  <ExpertConnect />
-              </TabsContent>
-          </Tabs>
+                <TabsContent value="expert">
+                    <ExpertConnect />
+                </TabsContent>
+            </Tabs>
+           )}
         </div>
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
