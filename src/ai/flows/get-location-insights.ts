@@ -65,8 +65,11 @@ const prompt = ai.definePrompt({
   input: {schema: GetLocationInsightsInputSchema},
   output: {schema: GetLocationInsightsOutputSchema},
   tools: [getCurrentWeather],
-  prompt: `You are an agricultural expert. Based on the user's location (latitude: {{{latitude}}}, longitude: {{{longitude}}}), provide the following insights:
+  prompt: `You are an agricultural expert. Based on the user's location (latitude: {{{latitude}}}, longitude: {{{longitude}}}), provide the following insights.
 
+To do this, you MUST first call the \`getCurrentWeather\` tool to get the current weather conditions for the provided latitude and longitude.
+
+Then, using the current weather and the location, provide the following:
 1.  A list of common crop diseases in this region.
 2.  A list of crops that grow well in this region.
 3.  The typical soil type of the region.
@@ -88,6 +91,9 @@ const getLocationInsightsFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error("Failed to get location insights. The model returned an empty response.");
+    }
+    return output;
   }
 );
