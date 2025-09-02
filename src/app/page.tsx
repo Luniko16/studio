@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,6 +15,9 @@ import { Icons } from '@/components/icons';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AnalysisHistory } from '@/components/analysis-history';
+import { LocationInsights } from '@/components/location-insights';
+import { getLocationInsights, GetLocationInsightsOutput } from '@/ai/flows/get-location-insights';
+
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
   id: string;
@@ -33,6 +36,8 @@ export default function Home() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [history, setHistory] = useState<SavedAnalysis[]>([]);
   const [activeTab, setActiveTab] = useState('scan');
+  const [locationInsights, setLocationInsights] = useState<GetLocationInsightsOutput | null>(null);
+  const [isLoadingInsights, setIsLoadingInsights] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,7 +53,39 @@ export default function Home() {
     } catch (error) {
       console.error("Failed to load history from local storage", error);
     }
-  }, []);
+
+    // Get location for insights
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const insights = await getLocationInsights({ latitude, longitude });
+          setLocationInsights(insights);
+        } catch (error) {
+          console.error("Failed to get location insights", error);
+          toast({
+            variant: "destructive",
+            title: "Could not fetch regional data.",
+            description: "Unable to provide location-based insights at this time."
+          })
+        } finally {
+          setIsLoadingInsights(false);
+        }
+      }, (error) => {
+        console.error("Geolocation error:", error);
+        setIsLoadingInsights(false);
+        toast({
+            variant: "default",
+            title: "Location Access Denied",
+            description: "Enable location access to get regional farming insights."
+          })
+      });
+    } else {
+        setIsLoadingInsights(false);
+    }
+
+
+  }, [toast]);
 
   useEffect(() => {
     if (isCameraOpen) {
@@ -299,11 +336,11 @@ export default function Home() {
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-6xl">
-          {result || isLoading || activeTab === 'history' ? (
+          {result || isLoading || activeTab === 'history' || activeTab === 'insights' ? (
             <div className="flex flex-col items-center w-full">
               <div className="w-full max-w-2xl">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2">
+                  <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="scan">
                       <BarChart className="mr-2"/>
                       New Scan
@@ -311,6 +348,10 @@ export default function Home() {
                     <TabsTrigger value="history">
                       <History className="mr-2"/>
                       History
+                    </TabsTrigger>
+                    <TabsTrigger value="insights">
+                      <MapPin className="mr-2"/>
+                      Insights
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="scan">
@@ -322,6 +363,9 @@ export default function Home() {
                   </TabsContent>
                   <TabsContent value="history">
                      <AnalysisHistory history={history} onSelect={viewHistoryItem}/>
+                  </TabsContent>
+                   <TabsContent value="insights">
+                     <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
                   </TabsContent>
                 </Tabs>
               </div>
