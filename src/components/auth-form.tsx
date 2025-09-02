@@ -18,6 +18,7 @@ import { app } from '@/lib/firebase';
 export function AuthForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -37,6 +38,15 @@ export function AuthForm() {
                 variant: 'destructive',
                 title: 'Missing Fields',
                 description: 'Please fill out all fields to sign up.',
+            });
+            setIsLoading(false);
+            return;
+        }
+        if (password !== confirmPassword) {
+            toast({
+                variant: 'destructive',
+                title: 'Passwords do not match',
+                description: 'Please ensure your passwords match.',
             });
             setIsLoading(false);
             return;
@@ -144,6 +154,21 @@ export function AuthForm() {
               minLength={6}
             />
           </div>
+           {isSignUp && (
+            <div className="grid gap-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input
+                id="confirmPassword"
+                placeholder="••••••••"
+                type="password"
+                disabled={isLoading}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                minLength={6}
+                />
+            </div>
+           )}
           <Button disabled={isLoading} className="w-full">
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isSignUp ? 'Sign Up' : 'Sign In'}
