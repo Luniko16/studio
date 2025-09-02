@@ -22,6 +22,7 @@ export type AnalyzeCropImageForDiseaseInput = z.infer<typeof AnalyzeCropImageFor
 const AnalyzeCropImageForDiseaseOutputSchema = z.object({
   diseaseDetected: z.boolean().describe('Whether a disease is detected in the crop image.'),
   diseaseName: z.string().describe('The name of the detected disease, if any.'),
+  description: z.string().describe('A description of the detected disease, including symptoms and potential impact.'),
   confidence: z
     .number()
     .describe('The confidence level (0-1) of the disease detection.'),
@@ -48,11 +49,12 @@ const prompt = ai.definePrompt({
 
 1.  Whether a disease is detected in the crop image (diseaseDetected: boolean).
 2.  The name of the detected disease, if any (diseaseName: string).
-3.  The confidence level (0-1) of the disease detection (confidence: number).
-4.  An overall assessment of the crop health based on the image (assessment: string).
-5.  A list of suggested treatment measures for the detected disease (treatment: string[]).
-6.  A list of suggested prevention measures for the future (prevention: string[]).
-7.  A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
+3.  A description of the detected disease, including its common symptoms and potential impact on the crop. If no disease is detected, this can be an empty string. (description: string).
+4.  The confidence level (0-1) of the disease detection (confidence: number).
+5.  An overall assessment of the crop health based on the image (assessment: string).
+6.  A list of suggested treatment measures for the detected disease (treatment: string[]).
+7.  A list of suggested prevention measures for the future (prevention: string[]).
+8.  A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
 
 Here is the crop image:
 

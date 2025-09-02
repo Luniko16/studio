@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText } from 'lucide-react';
 
 interface AnalysisResultProps {
   result: AnalyzeCropImageForDiseaseOutput;
@@ -39,6 +39,16 @@ export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground mb-1">Identified Issue</h3>
             <p className="text-xl font-bold text-foreground">{result.diseaseName}</p>
+          </div>
+        )}
+
+        {result.description && (
+          <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <FileText className="mr-2 h-4 w-4" />
+              Disease Description
+            </h3>
+            <p className="text-foreground/90 leading-relaxed">{result.description}</p>
           </div>
         )}
 
