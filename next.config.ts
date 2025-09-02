@@ -35,4 +35,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default pwaConfig(nextConfig);
+export default process.env.npm_config_turbopack ? nextConfig : pwaConfig(nextConfig);
