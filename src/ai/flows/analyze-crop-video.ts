@@ -37,6 +37,7 @@ const AnalyzeCropVideoOutputSchema = z.object({
   preventionRecommendations: z
     .array(z.string())
     .describe('A list of suggested prevention measures for the future.'),
+  safeHandlingInstructions: z.array(z.string()).optional().describe('Instructions for safely handling recommended treatments.'),
 });
 export type AnalyzeCropVideoOutput = z.infer<typeof AnalyzeCropVideoOutputSchema>;
 
@@ -63,6 +64,7 @@ Based on the video, provide the following:
     *   The symptoms you observed.
 3.  **Treatment Recommendations**: Recommended pesticides, fungicides, or organic treatments to treat the identified issues.
 4.  **Prevention Recommendations**: Proactive measures to prevent future problems.
+5.  **Safe Handling Instructions**: If treatments are recommended, provide instructions for safely handling them.
 
 If the field appears healthy, state that and provide general best practices for maintaining a healthy crop.
 

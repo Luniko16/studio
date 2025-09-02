@@ -33,6 +33,7 @@ const AnalyzeCropImageForDiseaseOutputSchema = z.object({
     .describe('An overall assessment of the crop health based on the image.'),
   treatment: z.array(z.string()).describe('A list of recommended pesticides, fungicides, or organic treatments for the detected disease.'),
   prevention: z.array(z.string()).describe('A list of suggested prevention measures for the future.'),
+  safeHandlingInstructions: z.array(z.string()).optional().describe('Instructions for safely handling recommended treatments.'),
   disclaimer: z.string().optional().describe('A disclaimer to show when confidence is low'),
 });
 export type AnalyzeCropImageForDiseaseOutput = z.infer<typeof AnalyzeCropImageForDiseaseOutputSchema>;
@@ -58,7 +59,8 @@ const prompt = ai.definePrompt({
 7.  An overall assessment of the crop health based on the image (assessment: string).
 8.  A list of recommended pesticides, fungicides, or organic treatments for the detected disease (treatment: string[]).
 9.  A list of suggested prevention measures for the future (prevention: string[]).
-10. A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
+10. If treatments are recommended, provide safe handling instructions for them (safeHandlingInstructions: string[], optional).
+11. A disclaimer to show when confidence is low (disclaimer: string, optional). Only show a disclaimer if confidence is below 0.5
 
 Here is the crop image:
 

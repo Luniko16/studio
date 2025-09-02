@@ -1,7 +1,7 @@
 import type { AnalyzeCropVideoOutput } from '@/ai/flows/analyze-crop-video';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, Syringe, ShieldCheck, Film } from 'lucide-react';
+import { RefreshCw, Syringe, ShieldCheck, Film, LifeBuoy } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface VideoAnalysisResultProps {
@@ -55,6 +55,20 @@ export function VideoAnalysisResult({ result, onReset }: VideoAnalysisResultProp
             </h3>
             <ul className="list-disc pl-5 space-y-1 text-foreground/90">
               {result.treatmentRecommendations.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        
+        {result.safeHandlingInstructions?.length > 0 && (
+          <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <LifeBuoy className="mr-2 h-4 w-4" />
+              Safe Handling Instructions
+            </h3>
+            <ul className="list-disc pl-5 space-y-1 text-foreground/90">
+              {result.safeHandlingInstructions.map((step, index) => (
                 <li key={index}>{step}</li>
               ))}
             </ul>
