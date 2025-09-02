@@ -14,6 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { app } from '@/lib/firebase';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { ScrollArea } from './ui/scroll-area';
+import { countryCodes } from '@/lib/country-codes';
 
 export function AuthForm() {
   const [email, setEmail] = useState('');
@@ -21,6 +24,7 @@ export function AuthForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [countryCode, setCountryCode] = useState('+1');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
@@ -55,6 +59,8 @@ export function AuthForm() {
         await updateProfile(userCredential.user, {
             displayName: `${firstName} ${lastName}`,
         });
+        // Note: Phone number is collected but not stored in Firebase Auth profile by default.
+        // It would require a database like Firestore to store this additional user data.
         await sendEmailVerification(userCredential.user);
         toast({
           title: 'Account Created',
@@ -114,15 +120,32 @@ export function AuthForm() {
                     </div>
                      <div className="grid gap-2">
                         <Label htmlFor="phoneNumber">Phone Number</Label>
-                        <Input
-                        id="phoneNumber"
-                        placeholder="+1 234 567 890"
-                        type="tel"
-                        disabled={isLoading}
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        required
-                        />
+                        <div className="flex gap-2">
+                           <Select value={countryCode} onValueChange={setCountryCode}>
+                             <SelectTrigger className="w-[100px]">
+                                <SelectValue placeholder="Code" />
+                             </SelectTrigger>
+                             <SelectContent>
+                                <ScrollArea className="h-72">
+                                {countryCodes.map((country) => (
+                                    <SelectItem key={country.code} value={country.dial_code}>
+                                        {country.dial_code} ({country.code})
+                                    </SelectItem>
+                                ))}
+                                </ScrollArea>
+                             </SelectContent>
+                           </Select>
+                            <Input
+                            id="phoneNumber"
+                            placeholder="234 567 890"
+                            type="tel"
+                            disabled={isLoading}
+                            value={phoneNumber}
+                            onChange={(e) => setPhoneNumber(e.target.value)}
+                            required
+                            className="flex-1"
+                            />
+                        </div>
                     </div>
                  </>
             )}
