@@ -50,7 +50,7 @@ const CompareCropImagesInputSchema = z.object({
     ),
   previousAnalysis: PreviousAnalysisSchema.describe("The analysis result from the previous photo."),
 });
-export type CompareCropImagesInput = z.infer<typeof CompareCropImagesInputSchema>;
+type CompareCropImagesInput = z.infer<typeof CompareCropImagesInputSchema>;
 
 
 const ComparisonSchema = z.object({
@@ -62,7 +62,7 @@ const CompareCropImagesOutputSchema = z.object({
     comparison: ComparisonSchema,
     newAnalysis: AnalyzeCropImageForDiseaseOutputSchema,
 });
-export type CompareCropImagesOutput = z.infer<typeof CompareCropImagesOutputSchema>;
+type CompareCropImagesOutput = z.infer<typeof CompareCropImagesOutputSchema>;
 
 
 export async function compareCropImages(
