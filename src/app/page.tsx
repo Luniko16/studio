@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,6 +21,7 @@ import { analyzeCropVideo, AnalyzeCropVideoOutput } from '@/ai/flows/analyze-cro
 import { VideoAnalysisResult } from '@/components/video-analysis-result';
 import { Input } from '@/components/ui/input';
 import { compareCropImages, CompareCropImagesOutput } from '@/ai/flows/compare-crop-images';
+import { CommunityHub } from '@/components/community-hub';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
@@ -629,7 +630,7 @@ export default function Home() {
             <div className="flex flex-col items-center w-full">
               <div className="w-full max-w-2xl">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-4">
+                  <TabsList className="grid w-full grid-cols-5">
                     <TabsTrigger value="scan">
                       <BarChart className="mr-2"/>
                       Image
@@ -645,6 +646,10 @@ export default function Home() {
                     <TabsTrigger value="insights">
                       <MapPin className="mr-2"/>
                       Insights
+                    </TabsTrigger>
+                     <TabsTrigger value="community">
+                      <Users className="mr-2"/>
+                      Community
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="scan">
@@ -666,6 +671,9 @@ export default function Home() {
                   </TabsContent>
                    <TabsContent value="insights">
                      <LocationInsights insights={locationInsights} isLoading={isLoadingInsights} />
+                  </TabsContent>
+                  <TabsContent value="community">
+                     <CommunityHub />
                   </TabsContent>
                 </Tabs>
               </div>
