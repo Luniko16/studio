@@ -199,7 +199,7 @@ export const countryCodes = [
     { name: 'Uzbekistan', dial_code: '+998', code: 'UZ' },
     { name: 'Vanuatu', dial_code: '+678', code: 'VU' },
     { name: 'Venezuela', dial_code: '+58', code: 'VE' },
-    { name: 'Vietnam', dial_code: '+84', 'VN' },
+    { name: 'Vietnam', dial_code: '+84', code: 'VN' },
     { name: 'Virgin Islands, British', dial_code: '+1284', code: 'VG' },
     { name: 'Virgin Islands, U.S.', dial_code: '+1340', code: 'VI' },
     { name: 'Wallis and Futuna', dial_code: '+681', code: 'WF' },
