@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Syringe, ShieldCheck, FileText, Eye } from 'lucide-react';
 
 interface AnalysisResultProps {
   result: AnalyzeCropImageForDiseaseOutput;
@@ -49,6 +49,20 @@ export function AnalysisResult({ result, onReset }: AnalysisResultProps) {
               Disease Description
             </h3>
             <p className="text-foreground/90 leading-relaxed">{result.description}</p>
+          </div>
+        )}
+
+        {result.visualSymptoms?.length > 0 && (
+          <div>
+            <h3 className="flex items-center text-sm font-semibold text-muted-foreground mb-2">
+              <Eye className="mr-2 h-4 w-4" />
+              Symptoms to Confirm Visually
+            </h3>
+            <ul className="list-disc pl-5 space-y-1 text-foreground/90">
+              {result.visualSymptoms.map((step, index) => (
+                <li key={index}>{step}</li>
+              ))}
+            </ul>
           </div>
         )}
 
