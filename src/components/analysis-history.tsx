@@ -1,0 +1,84 @@
+'use client';
+
+import Image from 'next/image';
+import type { SavedAnalysis } from '@/app/page';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { AlertCircle, CheckCircle2, History } from 'lucide-react';
+import { Button } from './ui/button';
+
+interface AnalysisHistoryProps {
+  history: SavedAnalysis[];
+  onSelect: (item: SavedAnalysis) => void;
+}
+
+export function AnalysisHistory({ history, onSelect }: AnalysisHistoryProps) {
+  if (history.length === 0) {
+    return (
+      <Card className="mt-4">
+        <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4 h-64">
+          <History className="w-16 h-16 text-muted-foreground/50" />
+          <h3 className="text-xl font-semibold">No History Yet</h3>
+          <p className="text-muted-foreground">
+            Your past analysis reports will appear here.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="mt-4">
+      <CardHeader>
+        <CardTitle className="font-headline text-2xl">Analysis History</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ScrollArea className="h-96 pr-4">
+          <div className="space-y-4">
+            {history.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start gap-4 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+              >
+                <div className="relative w-20 h-20 rounded-md overflow-hidden shrink-0">
+                  <Image
+                    src={item.image}
+                    alt="Analyzed crop"
+                    fill
+                    className="object-cover"
+                    sizes="80px"
+                  />
+                </div>
+                <div className="flex-grow">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-semibold">{item.diseaseName || 'Healthy'}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(item.date).toLocaleString()}
+                      </p>
+                    </div>
+                     {item.diseaseDetected ? (
+                      <Badge variant="destructive" className="text-xs">
+                        <AlertCircle className="mr-1 h-3 w-3" />
+                        Disease
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs">
+                        <CheckCircle2 className="mr-1 h-3 w-3" />
+                        Healthy
+                      </Badge>
+                    )}
+                  </div>
+                   <Button variant="link" className="p-0 h-auto mt-2" onClick={() => onSelect(item)}>
+                      View Report
+                   </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+}

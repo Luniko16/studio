@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, BarChart, X, Video, Upload } from 'lucide-react';
+import { Camera, Loader2, BarChart, X, Video, Upload, History } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,6 +13,14 @@ import { AnalysisResult } from '@/components/analysis-result';
 import { AnalysisSkeleton } from '@/components/analysis-skeleton';
 import { Icons } from '@/components/icons';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AnalysisHistory } from '@/components/analysis-history';
+
+export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
+  id: string;
+  date: string;
+  image: string;
+}
 
 export default function Home() {
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -23,10 +31,24 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [history, setHistory] = useState<SavedAnalysis[]>([]);
+  const [activeTab, setActiveTab] = useState('scan');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Load history from local storage on component mount
+    try {
+      const storedHistory = localStorage.getItem('analysisHistory');
+      if (storedHistory) {
+        setHistory(JSON.parse(storedHistory));
+      }
+    } catch (error) {
+      console.error("Failed to load history from local storage", error);
+    }
+  }, []);
 
   useEffect(() => {
     if (isCameraOpen) {
@@ -64,6 +86,28 @@ export default function Home() {
     }
   }, [isCameraOpen, toast]);
 
+  const saveAnalysisToHistory = (analysisResult: AnalyzeCropImageForDiseaseOutput, image: string) => {
+    try {
+      const newAnalysis: SavedAnalysis = {
+        ...analysisResult,
+        id: new Date().toISOString(),
+        date: new Date().toISOString(),
+        image: image,
+      };
+      const updatedHistory = [newAnalysis, ...history];
+      setHistory(updatedHistory);
+      localStorage.setItem('analysisHistory', JSON.stringify(updatedHistory));
+    } catch (error) {
+      console.error("Failed to save analysis to history", error);
+      toast({
+        variant: 'destructive',
+        title: 'Save Error',
+        description: 'Could not save the analysis to your history.',
+      });
+    }
+  };
+
+
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -88,6 +132,7 @@ export default function Home() {
         photoDataUri: imagePreview,
       });
       setResult(analysisResult);
+      saveAnalysisToHistory(analysisResult, imagePreview);
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({
@@ -121,10 +166,17 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL('image/jpeg');
         setImagePreview(dataUri);
+        setResult(null);
       }
       setIsCameraOpen(false);
     }
   };
+  
+  const viewHistoryItem = (item: SavedAnalysis) => {
+    setResult(item);
+    setImagePreview(item.image);
+    setActiveTab('scan');
+  }
 
   const renderInitialState = () => (
      <div
@@ -223,7 +275,7 @@ export default function Home() {
     </div>
   );
 
-  const renderContent = () => {
+  const renderScanContent = () => {
     if (isCameraOpen) {
       return renderCameraView();
     }
@@ -247,17 +299,34 @@ export default function Home() {
 
       <main className="flex-grow container mx-auto p-4 md:p-8 flex flex-col items-center">
         <div className="w-full max-w-6xl">
-          {result || isLoading ? (
+          {result || isLoading || activeTab === 'history' ? (
             <div className="flex flex-col items-center w-full">
               <div className="w-full max-w-2xl">
-                 <Card className="w-full overflow-hidden shadow-lg">
-                    <CardContent className="p-4 md:p-6">
-                      {renderContent()}
-                    </CardContent>
-                  </Card>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="scan">
+                      <BarChart className="mr-2"/>
+                      New Scan
+                    </TabsTrigger>
+                    <TabsTrigger value="history">
+                      <History className="mr-2"/>
+                      History
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="scan">
+                    <Card className="w-full overflow-hidden shadow-lg mt-4">
+                      <CardContent className="p-4 md:p-6">
+                        {renderScanContent()}
+                      </CardContent>
+                    </Card>
+                  </TabsContent>
+                  <TabsContent value="history">
+                     <AnalysisHistory history={history} onSelect={viewHistoryItem}/>
+                  </TabsContent>
+                </Tabs>
               </div>
-              {isLoading && <AnalysisSkeleton />}
-              {result && <AnalysisResult result={result} onReset={handleReset} />}
+              {isLoading && activeTab === 'scan' && <AnalysisSkeleton />}
+              {result && activeTab === 'scan' && <AnalysisResult result={result} onReset={handleReset} />}
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-8 md:gap-16 items-center animate-in fade-in-50 duration-500">
@@ -283,7 +352,7 @@ export default function Home() {
               <div className="w-full">
                 <Card className="w-full overflow-hidden shadow-lg">
                   <CardContent className="p-4 md:p-6">
-                    {renderContent()}
+                    {renderScanContent()}
                   </CardContent>
                 </Card>
               </div>
