@@ -37,7 +37,7 @@ const AnalyzeCropImageForDiseaseOutputSchema = z.object({
 });
 
 
-export const CompareCropImagesInputSchema = z.object({
+const CompareCropImagesInputSchema = z.object({
   previousPhotoDataUri: z
     .string()
     .describe(
@@ -58,7 +58,7 @@ const ComparisonSchema = z.object({
     assessment: z.string().describe("A detailed comparison assessment explaining the changes observed between the two images and what they mean for the crop's health."),
 });
 
-export const CompareCropImagesOutputSchema = z.object({
+const CompareCropImagesOutputSchema = z.object({
     comparison: ComparisonSchema,
     newAnalysis: AnalyzeCropImageForDiseaseOutputSchema,
 });
