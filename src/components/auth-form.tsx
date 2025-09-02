@@ -5,6 +5,7 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
 } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -27,10 +28,11 @@ export function AuthForm() {
 
     try {
       if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        await sendEmailVerification(userCredential.user);
         toast({
           title: 'Account Created',
-          description: "You've been successfully signed up! You are now logged in.",
+          description: "A verification email has been sent. Please check your inbox to verify your account.",
         });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
