@@ -2,9 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users, Stethoscope, LogOut } from 'lucide-react';
-import { getAuth, onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { Camera, Loader2, BarChart, X, Video, Upload, History, MapPin, Film, VideoIcon, GitCompareArrows, Users, Stethoscope } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,7 +23,6 @@ import { Input } from '@/components/ui/input';
 import { compareCropImages } from '@/ai/flows/compare-crop-images';
 import { CommunityHub } from '@/components/community-hub';
 import { ExpertConnect } from '@/components/expert-connect';
-import { app } from '@/lib/firebase';
 
 
 export interface SavedAnalysis extends AnalyzeCropImageForDiseaseOutput {
@@ -41,9 +38,6 @@ type ComparisonState = {
 }
 
 export default function Home() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [result, setResult] = useState<SavedAnalysis | null>(null);
@@ -72,30 +66,12 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const { toast } = useToast();
-  const router = useRouter();
-  const auth = getAuth(app);
 
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) {
-        setUser(currentUser);
-      } else {
-        router.push('/signin');
-      }
-      setAuthLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [auth, router]);
-
-
-  useEffect(() => {
-    if (!user) return; // Don't run effects if user is not logged in
-
     // Load history from local storage on component mount
     try {
-      const storedHistory = localStorage.getItem(`analysisHistory_${user.uid}`);
+      const storedHistory = localStorage.getItem('analysisHistory');
       if (storedHistory) {
         setHistory(JSON.parse(storedHistory));
       }
@@ -135,7 +111,7 @@ export default function Home() {
     }
 
 
-  }, [toast, user]);
+  }, [toast]);
 
   useEffect(() => {
     if (isCameraOpen || isRecording) {
@@ -184,11 +160,10 @@ export default function Home() {
   }, [isCameraOpen, isRecording, toast]);
 
   const saveAnalysisToHistory = (analysisResult: SavedAnalysis) => {
-    if(!user) return;
     try {
       const updatedHistory = [analysisResult, ...history];
       setHistory(updatedHistory);
-      localStorage.setItem(`analysisHistory_${user.uid}`, JSON.stringify(updatedHistory));
+      localStorage.setItem('analysisHistory', JSON.stringify(updatedHistory));
     } catch (error) {
       console.error("Failed to save analysis to history", error);
       toast({
@@ -398,33 +373,6 @@ export default function Home() {
       title: "Ready for Comparison",
       description: "Use the camera or upload a new photo to compare with your previous analysis.",
     });
-  }
-
-  const handleSignOut = async () => {
-    try {
-      await signOut(auth);
-      toast({
-        title: 'Signed Out',
-        description: 'You have been successfully signed out.',
-      });
-      router.push('/signin');
-    } catch (error) {
-      console.error('Sign out error', error);
-      toast({
-        variant: 'destructive',
-        title: 'Sign Out Failed',
-        description: 'There was an error signing you out. Please try again.',
-      });
-    }
-  };
-
-
-  if (authLoading || !user) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
   }
 
   const renderInitialState = () => (
@@ -670,10 +618,6 @@ export default function Home() {
               CropDtec
             </h1>
           </div>
-          <Button onClick={handleSignOut} variant="ghost" size="sm">
-            <LogOut className="mr-2 h-4 w-4" />
-            Sign Out
-          </Button>
         </div>
       </header>
 
