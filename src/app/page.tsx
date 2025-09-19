@@ -687,7 +687,7 @@ export default function Home() {
       </main>
       <footer className="p-4 text-center text-sm text-muted-foreground">
         <p>© {new Date().getFullYear()} CropDtec. AI analysis is for informational purposes only. Terms & Conditions apply.</p>
-        <p className="mt-1">Main Creator: Ntsika Mtshixa | Co-creator: Karabo Radebe</p>
+        <p className="mt-1">Creator: Ntsika Mtshixa</p>
       </footer>
     </div>
   );
